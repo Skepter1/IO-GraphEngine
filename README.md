@@ -1,4 +1,4 @@
-# [IO GraphFlow] Silnik wizualizacji schematów blokowych i grafów
+# [IO GraphEngine] Silnik wizualizacji schematów blokowych i grafów
 
 Projekt realizowany w ramach przedmiotu **Inżynieria oprogramowania** (semestr zimowy 2026/2027, Wydział Matematyki Stosowanej, Politechnika Śląska).
 
@@ -12,7 +12,7 @@ Celem projektu jest opracowanie autorskiego silnika wizualizacji schematów graf
 
 ## Stos technologiczny
 - **Frontend:** React + TypeScript + SVG (renderowanie prymitywami bez gotowych bibliotek do układania grafów)
-- **Backend / Silnik obliczeniowy:** Python 3 (FastAPI / struktury grafowe, parser, algorytm układu warstwowego i trasowania połączeń)
+- **Backend / Silnik obliczeniowy:** Python 3 (struktury grafowe, parser, algorytm układu warstwowego i trasowania połączeń)
 - **Testy automatyczne:** `pytest` (backend), `Vitest` (frontend)
 
 ## Struktura repozytorium

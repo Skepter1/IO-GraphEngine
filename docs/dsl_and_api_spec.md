@@ -1,0 +1,65 @@
+# Specyfikacja języka DSL oraz kontraktu REST API (`[IO GraphEngine]`)
+
+## 1. Składnia języka DSL
+* **Komentarze:** Linie zaczynające się od `#` oraz puste linie są ignorowane.
+* **Deklaracja węzła:** `id [shape=kształt, label="Tekst etykiety"]`
+  * `id`: unikalny identyfikator (litery, cyfry, podkreślenie `_`).
+  * `shape` (opcjonalny, domyślnie `rect`): `rect` (prostokąt), `circle` (koło), `diamond` (romb).
+  * `label` (opcjonalny, domyślnie równy `id`): dowolny tekst w cudzysłowie.
+* **Deklaracja krawędzi:** `id_zrodla -> id_celu [label="Etykieta"]`
+  * Jeśli węzeł źródłowy lub docelowy nie był wcześniej zadeklarowany, parser tworzy go automatycznie z domyślnym kształtem `rect`.
+
+### Przykład kodu wejściowego (DSL)
+```text
+# Przykładowy schemat blokowy
+start [shape=circle, label="Start"]
+input [shape=rect, label="Pobierz dane x"]
+cond  [shape=diamond, label="Czy x > 0?"]
+proc  [shape=rect, label="Oblicz wynik"]
+end   [shape=circle, label="Koniec"]
+
+start -> input
+input -> cond
+cond -> proc [label="Tak"]
+cond -> end  [label="Nie"]
+proc -> end
+```
+
+## 2. Kontrakt REST API (`POST /api/render`)
+
+### Request (Frontend -> Backend)
+```json
+{
+  "code": "start [shape=circle, label=\"Start\"]\nstart -> end"
+}
+```
+
+### Response 200 OK (Backend -> Frontend)
+```json
+{
+  "has_cycle": false,
+  "nodes": [
+    {
+      "id": "start",
+      "label": "Start",
+      "shape": "circle",
+      "x": 100.0,
+      "y": 50.0,
+      "width": 120.0,
+      "height": 50.0,
+      "layer": 0
+    }
+  ],
+  "edges": [
+    {
+      "source": "start",
+      "target": "end",
+      "label": "",
+      "points": [
+        {"x": 160.0, "y": 100.0},
+        {"x": 160.0, "y": 180.0}
+      ]
+    }
+  ]
+}
+```

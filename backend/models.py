@@ -6,8 +6,9 @@ from typing import Dict, List, Tuple
 class Node:
     id: str
     label: str
-    shape: str = "rect"
-    
+    shape: str = "rect" # dozwolone: rect, circle, diamond
+
+    # Współrzędne i wymiary wyliczane przez moduł layoutu (Layout Engine)
     x: float = 0.0
     y: float = 0.0
     width: float = 120.0
@@ -33,6 +34,7 @@ class Edge:
     target: str
     label: str = ""
 
+    # Lista punktów załamania (x, y) wyznaczana przez moduł trasowania (Edge Router)
     points: List[Tuple[float, float]] = field(default_factory=list)
 
     def to_dict(self) -> dict:

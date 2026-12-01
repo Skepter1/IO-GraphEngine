@@ -1,0 +1,72 @@
+import re
+from typing import Dict
+from models import Graph, Node, Edge
+
+
+class DSLSyntaxError(Exception):
+    def __init__(self, line_num: int, message: str):
+        self.line_num = line_num
+        self.message = message
+        super().__init__(f"Błąd składni w linii {line_num}: {message}")
+
+
+ALLOWED_SHAPES = {"rect", "circle", "diamond"}
+
+NODE_PATTERN = re.compile(r"^([a-zA-Z0-9_]+)\s*(?:\[(.*)\])?$")
+EDGE_PATTERN = re.compile(r"^([a-zA-Z0-9_]+)\s*->\s*([a-zA-Z0-9_]+)\s*(?:\[(.*)\])?$")
+ATTR_PATTERN = re.compile(r'([a-zA-Z_]+)\s*=\s*(?:"([^"]*)"|([a-zA-Z0-9_]+))')
+
+
+def _parse_attributes(raw_attrs: str, line_num: int) -> Dict[str, str]:
+    attrs: Dict[str, str] = {}
+    if not raw_attrs or not raw_attrs.strip():
+        return attrs
+
+    parts = [p.strip() for p in raw_attrs.split(",") if p.strip()]
+    for part in parts:
+        match = ATTR_PATTERN.fullmatch(part)
+        if not match:
+            raise DSLSyntaxError(line_num, f"Niepoprawny atrybut: '{part}'")
+        key = match.group(1)
+        val = match.group(2) if match.group(2) is not None else match.group(3)
+        attrs[key] = val
+    return attrs
+
+
+def parse_dsl(source_code: str) -> Graph:
+    graph = Graph()
+
+    for line_num, raw_line in enumerate(source_code.splitlines(), start=1):
+        line = raw_line.strip()
+        if not line or line.startswith("#"):
+            continue
+
+        if "->" in line:
+            edge_match = EDGE_PATTERN.fullmatch(line)
+            if not edge_match:
+                raise DSLSyntaxError(line_num, f"Niepoprawna składnia połączenia: '{line}'")
+
+            src, dst, raw_attrs = edge_match.groups()
+            attrs = _parse_attributes(raw_attrs, line_num)
+            edge = Edge(source=src, target=dst, label=attrs.get("label", ""))
+            graph.add_edge(edge)
+            continue
+
+        node_match = NODE_PATTERN.fullmatch(line)
+        if not node_match:
+            raise DSLSyntaxError(line_num, f"Nierozpoznana instrukcja: '{line}'")
+
+        node_id, raw_attrs = node_match.groups()
+        attrs = _parse_attributes(raw_attrs, line_num)
+
+        shape = attrs.get("shape", "rect")
+        if shape not in ALLOWED_SHAPES:
+            raise DSLSyntaxError(
+                line_num,
+                f"Nieznany kształt '{shape}'. Dozwolone: {', '.join(sorted(ALLOWED_SHAPES))}",
+            )
+
+        label = attrs.get("label", node_id)
+        graph.add_node(Node(id=node_id, label=label, shape=shape))
+
+    return graph

@@ -1,46 +1,34 @@
 from flask import Flask, jsonify, request
 from flask_cors import CORS
+from parser import parse_dsl, DSLSyntaxError
 
 app = Flask(__name__)
 CORS(app)
 
+@app.route("/api/health", methods=["GET"])
+def health():
+    return jsonify({"status": "ok"}), 200
 
-@app.route("/members")
-def members():
-    return {"members": ["Member1", "Member2", "Member3"]}
 
+@app.route("/api/render", methods=["POST"])
+def render_graph():
+    data = request.get_json(silent=True)
+    if not data or "code" not in data:
+        return jsonify({"error": "Brak wymaganego pola 'code' w żądaniu JSON."}), 400
 
-@app.route("/api/diagram", methods=["POST"])
-def build_diagram():
-    data = request.get_json(silent=True) or {}
-    nodes = data.get("nodes", [])
-    edges = data.get("edges", [])
+    source_code = data["code"]
+    if not isinstance(source_code, str):
+        return jsonify({"error": "Pole 'code' musi być ciągiem znaków (string)."}), 400
 
-    positioned_nodes = []
-    for index, node in enumerate(nodes):
-        positioned_nodes.append({
-            "id": str(node.get("id", f"n{index}")),
-            "label": str(node.get("label", "Bez nazwy")),
-            "x": 60 + index * 160,
-            "y": 100,
-        })
-
-    normalized_edges = []
-    for edge in edges:
-        if "from" in edge and "to" in edge:
-            normalized_edges.append({
-                "from": str(edge["from"]),
-                "to": str(edge["to"]),
-            })
-
-    return jsonify({
-        "summary": {
-            "nodesCount": len(positioned_nodes),
-            "edgesCount": len(normalized_edges),
-        },
-        "nodes": positioned_nodes,
-        "edges": normalized_edges,
-    })
+    try:
+        graph = parse_dsl(source_code)
+        # TODO(integration): podpięcie potoku przetwarzania: layout_engine.compute(graph) -> edge_router.route(graph)
+        return jsonify(graph.to_dict()), 200
+    except DSLSyntaxError as exc:
+        return jsonify({
+            "error": exc.message,
+            "line": exc.line_num
+        }), 422
 
 
 if __name__ == "__main__":

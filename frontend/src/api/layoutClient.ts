@@ -42,7 +42,7 @@ export async function renderDiagram(code: string): Promise<GraphLayoutResponse> 
     });
   } catch {
     throw new LayoutClientError(
-      "Nie udało się połączyć z serwerem backendu. Sprawdź, czy Flask działa."
+      "Nie udało się połączyć z serwerem backendu."
     );
   }
 
@@ -52,7 +52,7 @@ export async function renderDiagram(code: string): Promise<GraphLayoutResponse> 
       .catch(() => null)) as ApiErrorResponse | null;
 
     const message =
-      errorBody?.error ?? `Błąd serwera (HTTP ${response.status}).`;
+      errorBody?.message ?? `Błąd serwera (HTTP ${response.status}).`;
 
     throw new LayoutClientError(
       message,

@@ -34,6 +34,6 @@ export interface GraphLayoutResponse {
 }
 
 export interface ApiErrorResponse {
-  error: string;
+  message: string;
   line?: number;
 }

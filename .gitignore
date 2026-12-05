@@ -17,3 +17,5 @@ frontend/*.local
 Thumbs.db
 .vscode/
 .idea/
+
+time-tracking/

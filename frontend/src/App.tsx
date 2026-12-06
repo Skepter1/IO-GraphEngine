@@ -2,6 +2,7 @@ import { useState } from "react";
 import "./App.css";
 import type { ApiErrorResponse, GraphLayoutResponse } from "./types/diagram";
 import { LayoutClientError, renderDiagram } from "./api/layoutClient";
+import DiagramCanvas from "./components/DiagramCanvas";
 
 export default function App() {
   const [source, setSource] = useState("");
@@ -98,11 +99,7 @@ export default function App() {
           />
         </div>
         <div className="svgContainer">
-          {diagram && (
-            <pre className="debugPreview">
-              {JSON.stringify(diagram, null, 2)}
-            </pre>
-          )}
+          <DiagramCanvas diagram={diagram} />
         </div>
       </div>
     </div>

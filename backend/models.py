@@ -2,11 +2,31 @@ from dataclasses import dataclass, field
 from typing import Dict, List, Tuple
 
 
+ALLOWED_SHAPES = {"rect", "circle", "diamond"}
+
+
+class ModelValidationError(ValueError):
+    """Błąd poprawności danych w modelu grafu."""
+
+
+def _validate_text(value: str, field_name: str, allow_empty: bool = False) -> None:
+    if not isinstance(value, str):
+        raise ModelValidationError(f"{field_name} musi być tekstem.")
+    if not allow_empty and not value.strip():
+        raise ModelValidationError(f"{field_name} nie może być pusty.")
+
+
+def _validate_id(value: str, field_name: str) -> None:
+    _validate_text(value, field_name)
+    if any(char.isspace() for char in value):
+        raise ModelValidationError(f"{field_name} nie może zawierać białych znaków.")
+
+
 @dataclass
 class Node:
     id: str
     label: str
-    shape: str = "rect" # dozwolone: rect, circle, diamond
+    shape: str = "rect"  # dozwolone: rect, circle, diamond
 
     # Współrzędne i wymiary wyliczane przez moduł layoutu (Layout Engine)
     x: float = 0.0
@@ -14,6 +34,15 @@ class Node:
     width: float = 120.0
     height: float = 50.0
     layer: int = 0
+
+    def __post_init__(self) -> None:
+        _validate_id(self.id, "Node.id")
+        _validate_text(self.label, "Node.label", allow_empty=True)
+        if not isinstance(self.shape, str) or self.shape not in ALLOWED_SHAPES:
+            allowed = ", ".join(sorted(ALLOWED_SHAPES))
+            raise ModelValidationError(
+                f"Nieznany kształt '{self.shape}'. Dozwolone: {allowed}."
+            )
 
     def to_dict(self) -> dict:
         return {
@@ -37,6 +66,11 @@ class Edge:
     # Lista punktów załamania (x, y) wyznaczana przez moduł trasowania (Edge Router)
     points: List[Tuple[float, float]] = field(default_factory=list)
 
+    def __post_init__(self) -> None:
+        _validate_id(self.source, "Edge.source")
+        _validate_id(self.target, "Edge.target")
+        _validate_text(self.label, "Edge.label", allow_empty=True)
+
     def to_dict(self) -> dict:
         return {
             "source": self.source,
@@ -53,11 +87,15 @@ class Graph:
     adjacency_list: Dict[str, List[str]] = field(default_factory=dict)
 
     def add_node(self, node: Node) -> None:
+        if not isinstance(node, Node):
+            raise ModelValidationError("Do grafu można dodać tylko obiekt Node.")
         self.nodes[node.id] = node
         if node.id not in self.adjacency_list:
             self.adjacency_list[node.id] = []
 
     def add_edge(self, edge: Edge) -> None:
+        if not isinstance(edge, Edge):
+            raise ModelValidationError("Do grafu można dodać tylko obiekt Edge.")
         if edge.source not in self.nodes:
             self.add_node(Node(id=edge.source, label=edge.source))
         if edge.target not in self.nodes:

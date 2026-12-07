@@ -1,0 +1,116 @@
+import sys
+from pathlib import Path
+
+import pytest
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+
+from models import ALLOWED_SHAPES, Edge, Graph, ModelValidationError, Node
+
+
+def test_node_defaults():
+    node = Node(id="A", label="Start")
+
+    assert node.shape == "rect"
+    assert node.width > 0
+    assert node.height > 0
+
+
+def test_node_accepts_allowed_shapes():
+    for shape in ALLOWED_SHAPES:
+        assert Node(id="A", label="A", shape=shape).shape == shape
+
+
+@pytest.mark.parametrize("node_id", ["", "   ", "\t"])
+def test_node_rejects_empty_id(node_id):
+    with pytest.raises(ModelValidationError, match="Node.id"):
+        Node(id=node_id, label="A")
+
+
+def test_node_rejects_non_string_id():
+    with pytest.raises(ModelValidationError, match="Node.id"):
+        Node(id=123, label="A")
+
+
+def test_node_rejects_id_with_whitespace():
+    with pytest.raises(ModelValidationError, match="białych znaków"):
+        Node(id="A B", label="A")
+
+
+def test_node_allows_empty_label():
+    assert Node(id="A", label="").label == ""
+
+
+def test_node_rejects_non_string_label():
+    with pytest.raises(ModelValidationError, match="Node.label"):
+        Node(id="A", label=None)
+
+
+def test_node_rejects_unknown_shape():
+    with pytest.raises(ModelValidationError, match="Nieznany kształt"):
+        Node(id="A", label="A", shape="triangle")
+
+
+def test_edge_valid():
+    edge = Edge(source="A", target="B")
+
+    assert edge.label == ""
+    assert edge.points == []
+
+
+@pytest.mark.parametrize(
+    "source, target, field_name",
+    [
+        ("", "B", "Edge.source"),
+        ("   ", "B", "Edge.source"),
+        ("A", "", "Edge.target"),
+        ("A", "   ", "Edge.target"),
+    ],
+)
+def test_edge_rejects_empty_endpoints(source, target, field_name):
+    with pytest.raises(ModelValidationError, match=field_name):
+        Edge(source=source, target=target)
+
+
+def test_edge_rejects_endpoint_with_whitespace():
+    with pytest.raises(ModelValidationError, match="białych znaków"):
+        Edge(source="A B", target="C")
+
+
+def test_edge_rejects_non_string_label():
+    with pytest.raises(ModelValidationError, match="Edge.label"):
+        Edge(source="A", target="B", label=123)
+
+
+def test_graph_add_edge_creates_nodes_and_adjacency():
+    graph = Graph()
+    graph.add_edge(Edge("A", "B"))
+
+    assert set(graph.nodes.keys()) == {"A", "B"}
+    assert graph.nodes["A"].shape == "rect"
+    assert graph.adjacency_list["A"] == ["B"]
+    assert graph.adjacency_list["B"] == []
+    assert graph.has_cycle() is False
+
+
+def test_graph_cycle_detection_multinode():
+    graph = Graph()
+    graph.add_edge(Edge("A", "B"))
+    graph.add_edge(Edge("B", "C"))
+    graph.add_edge(Edge("C", "A"))
+
+    assert graph.has_cycle() is True
+
+
+def test_graph_rejects_non_node():
+    graph = Graph()
+
+    with pytest.raises(ModelValidationError, match="obiekt Node"):
+        graph.add_node("A")
+
+
+def test_graph_rejects_non_edge():
+    graph = Graph()
+
+    with pytest.raises(ModelValidationError, match="obiekt Edge"):
+        graph.add_edge("A -> B")

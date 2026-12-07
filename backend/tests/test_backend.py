@@ -5,32 +5,11 @@ import pytest
 # Dodanie katalogu backend do ścieżki importów
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from models import Graph, Node, Edge
 from parser import parse_dsl, DSLSyntaxError
 from app import app
 
 
-# --- 1. Testy modelu grafu (models.py) ---
-def test_graph_implicit_nodes_and_no_cycle():
-    g = Graph()
-    g.add_edge(Edge("A", "B"))
-    g.add_edge(Edge("B", "C"))
-
-    assert set(g.nodes.keys()) == {"A", "B", "C"}
-    assert g.nodes["A"].shape == "rect"
-    assert g.has_cycle() is False
-
-
-def test_graph_cycle_detection_multinode():
-    g = Graph()
-    g.add_edge(Edge("A", "B"))
-    g.add_edge(Edge("B", "C"))
-    g.add_edge(Edge("C", "A"))
-
-    assert g.has_cycle() is True
-
-
-# --- 2. Testy parsera DSL (parser.py) ---
+# --- 1. Testy parsera DSL (parser.py) ---
 def test_parse_valid_dsl_with_comments_and_attributes():
     code = """
     # Komentarz testowy
@@ -59,7 +38,7 @@ def test_parse_dsl_syntax_errors_line_numbers(bad_code, expected_line):
     assert exc_info.value.line_num == expected_line
 
 
-# --- 3. Testy integracyjne REST API (app.py) ---
+# --- 2. Testy integracyjne REST API (app.py) ---
 def test_api_render_success_and_error():
     client = app.test_client()
 

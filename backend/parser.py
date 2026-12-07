@@ -1,6 +1,6 @@
 import re
 from typing import Dict
-from models import Graph, Node, Edge
+from models import ALLOWED_SHAPES, Edge, Graph, Node
 
 
 class DSLSyntaxError(Exception):
@@ -9,8 +9,6 @@ class DSLSyntaxError(Exception):
         self.message = message
         super().__init__(f"Błąd składni w linii {line_num}: {message}")
 
-
-ALLOWED_SHAPES = {"rect", "circle", "diamond"}
 
 NODE_PATTERN = re.compile(r"^([a-zA-Z0-9_]+)\s*(?:\[(.*)\])?$")
 EDGE_PATTERN = re.compile(r"^([a-zA-Z0-9_]+)\s*->\s*([a-zA-Z0-9_]+)\s*(?:\[(.*)\])?$")

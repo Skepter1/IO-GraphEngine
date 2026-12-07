@@ -105,21 +105,35 @@ class Graph:
         self.adjacency_list[edge.source].append(edge.target)
 
     def has_cycle(self) -> bool:
-        """Wykrywanie cykli w grafie skierowanym (DFS z kolorowaniem wierzchołków)."""
+        """Wykrywanie cykli w grafie skierowanym (iteracyjny DFS)."""
         WHITE, GRAY, BLACK = 0, 1, 2
         color = {node_id: WHITE for node_id in self.nodes}
 
-        def dfs(u: str) -> bool:
-            color[u] = GRAY
-            for v in self.adjacency_list.get(u, []):
-                if color[v] == GRAY:
-                    return True
-                if color[v] == WHITE and dfs(v):
-                    return True
-            color[u] = BLACK
-            return False
+        for start in self.nodes:
+            if color[start] != WHITE:
+                continue
 
-        return any(dfs(n) for n in self.nodes if color[n] == WHITE)
+            color[start] = GRAY
+            stack = [(start, 0)]
+
+            while stack:
+                node, neighbor_index = stack[-1]
+                neighbors = self.adjacency_list.get(node, [])
+
+                if neighbor_index < len(neighbors):
+                    neighbor = neighbors[neighbor_index]
+                    stack[-1] = (node, neighbor_index + 1)
+
+                    if color[neighbor] == GRAY:
+                        return True
+                    if color[neighbor] == WHITE:
+                        color[neighbor] = GRAY
+                        stack.append((neighbor, 0))
+                else:
+                    color[node] = BLACK
+                    stack.pop()
+
+        return False
 
     def to_dict(self) -> dict:
         return {

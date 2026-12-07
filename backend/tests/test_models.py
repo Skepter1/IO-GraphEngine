@@ -114,3 +114,13 @@ def test_graph_rejects_non_edge():
 
     with pytest.raises(ModelValidationError, match="obiekt Edge"):
         graph.add_edge("A -> B")
+
+
+def test_has_cycle_handles_large_acyclic_graph():
+    graph = Graph()
+
+    for index in range(10_000):
+        graph.add_edge(Edge(f"N{index}", f"N{index + 1}"))
+
+    assert len(graph.nodes) == 10_001
+    assert graph.has_cycle() is False

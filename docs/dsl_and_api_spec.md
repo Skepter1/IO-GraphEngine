@@ -1,7 +1,7 @@
 # Specyfikacja języka DSL oraz kontraktu REST API (`[IO GraphEngine]`)
 
 ## 1. Składnia języka DSL
-* **Komentarze:** Linie zaczynające się od `#` oraz puste linie są ignorowane.
+* **Komentarze:** Linie zaczynające się od `#` oraz puste linie są ignorowane. Komentarz może też wystąpić na końcu linii, ale tylko poza cudzysłowami.
 * **Deklaracja węzła:** `id [shape=kształt, label="Tekst etykiety"]`
   * `id`: unikalny identyfikator (litery, cyfry, podkreślenie `_`).
   * `shape` (opcjonalny, domyślnie `rect`): `rect` (prostokąt), `circle` (koło), `diamond` (romb).

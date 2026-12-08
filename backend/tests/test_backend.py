@@ -27,6 +27,45 @@ def test_parse_valid_dsl_with_comments_and_attributes():
     assert g.edges[0].label == "Dalej"
 
 
+def test_parse_inline_comment_on_edge():
+    graph = parse_dsl("a -> b # komentarz")
+
+    assert len(graph.edges) == 1
+    assert graph.edges[0].source == "a"
+    assert graph.edges[0].target == "b"
+
+
+def test_parse_inline_comment_on_node():
+    graph = parse_dsl("a [shape=circle] # komentarz")
+
+    assert graph.nodes["a"].shape == "circle"
+
+
+def test_parse_comment_after_edge_label():
+    graph = parse_dsl('a -> b [label="Tak"] # komentarz')
+
+    assert graph.edges[0].label == "Tak"
+
+
+def test_parse_hash_inside_quoted_label_is_preserved():
+    graph = parse_dsl('a [label="C#"]')
+
+    assert graph.nodes["a"].label == "C#"
+
+
+def test_parse_comment_after_quoted_label():
+    graph = parse_dsl('a [label="Start #1"] # komentarz')
+
+    assert graph.nodes["a"].label == "Start #1"
+
+
+def test_parse_comment_only_source_returns_empty_graph():
+    graph = parse_dsl("   # komentarz\n# drugi komentarz")
+
+    assert graph.nodes == {}
+    assert graph.edges == []
+
+
 @pytest.mark.parametrize("bad_code, expected_line", [
     ("a [shape=triangle]", 1),
     ("a -> b\nc [label=bez_cudzyslowu_i ze spacjami]", 2),

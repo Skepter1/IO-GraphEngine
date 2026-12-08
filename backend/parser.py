@@ -15,6 +15,30 @@ EDGE_PATTERN = re.compile(r"^([a-zA-Z0-9_]+)\s*->\s*([a-zA-Z0-9_]+)\s*(?:\[(.*)\
 ATTR_PATTERN = re.compile(r'([a-zA-Z_]+)\s*=\s*(?:"([^"]*)"|([a-zA-Z0-9_]+))')
 
 
+def _strip_inline_comment(line: str) -> str:
+    """Usuwa komentarz # tylko poza cudzysłowami."""
+    in_quotes = False
+    escaped = False
+
+    for index, char in enumerate(line):
+        if escaped:
+            escaped = False
+            continue
+
+        if char == "\\" and in_quotes:
+            escaped = True
+            continue
+
+        if char == '"':
+            in_quotes = not in_quotes
+            continue
+
+        if char == "#" and not in_quotes:
+            return line[:index].rstrip()
+
+    return line
+
+
 def _parse_attributes(raw_attrs: str, line_num: int) -> Dict[str, str]:
     attrs: Dict[str, str] = {}
     if not raw_attrs or not raw_attrs.strip():
@@ -36,8 +60,8 @@ def parse_dsl(source_code: str) -> Graph:
     declared_node_ids: set[str] = set()
 
     for line_num, raw_line in enumerate(source_code.splitlines(), start=1):
-        line = raw_line.strip()
-        if not line or line.startswith("#"):
+        line = _strip_inline_comment(raw_line).strip()
+        if not line:
             continue
 
         if "->" in line:

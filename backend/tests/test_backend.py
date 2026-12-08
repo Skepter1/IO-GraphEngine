@@ -69,6 +69,36 @@ def test_parse_dsl_keeps_edges_with_different_labels():
     assert len(graph.edges) == 2
 
 
+def test_parse_dsl_self_loop_sets_has_cycle():
+    graph = parse_dsl("a -> a")
+
+    assert graph.adjacency_list["a"] == ["a"]
+    assert graph.has_cycle() is True
+
+
+def test_parse_dsl_empty_input_returns_empty_graph():
+    graph = parse_dsl("")
+
+    assert graph.nodes == {}
+    assert graph.edges == []
+    assert graph.has_cycle() is False
+
+
+def test_parse_dsl_allows_empty_label():
+    graph = parse_dsl('a [label=""]')
+
+    assert graph.nodes["a"].label == ""
+
+
+def test_parse_dsl_rejects_duplicate_node_after_implicit_declaration():
+    code = 'a -> b\na [label="X"]\na [label="Y"]'
+
+    with pytest.raises(DSLSyntaxError) as exc_info:
+        parse_dsl(code)
+
+    assert exc_info.value.line_num == 3
+
+
 # --- 2. Testy integracyjne REST API (app.py) ---
 def test_api_render_success_and_error():
     client = app.test_client()

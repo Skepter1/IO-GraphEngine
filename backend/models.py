@@ -1,5 +1,5 @@
 from dataclasses import dataclass, field
-from typing import Dict, List, Tuple
+from typing import Dict, List, Set, Tuple
 
 
 ALLOWED_SHAPES = {"rect", "circle", "diamond"}
@@ -85,6 +85,14 @@ class Graph:
     nodes: Dict[str, Node] = field(default_factory=dict)
     edges: List[Edge] = field(default_factory=list)
     adjacency_list: Dict[str, List[str]] = field(default_factory=dict)
+    _edge_keys: Set[Tuple[str, str, str]] = field(
+        default_factory=set, init=False, repr=False, compare=False
+    )
+
+    def __post_init__(self) -> None:
+        self._edge_keys = {
+            (edge.source, edge.target, edge.label) for edge in self.edges
+        }
 
     def add_node(self, node: Node) -> None:
         if not isinstance(node, Node):
@@ -93,16 +101,24 @@ class Graph:
         if node.id not in self.adjacency_list:
             self.adjacency_list[node.id] = []
 
-    def add_edge(self, edge: Edge) -> None:
+    def add_edge(self, edge: Edge) -> bool:
+        """Dodaje krawędź, jeśli nie istnieje identyczna source-target-label."""
         if not isinstance(edge, Edge):
             raise ModelValidationError("Do grafu można dodać tylko obiekt Edge.")
+
+        edge_key = (edge.source, edge.target, edge.label)
+        if edge_key in self._edge_keys:
+            return False
+
         if edge.source not in self.nodes:
             self.add_node(Node(id=edge.source, label=edge.source))
         if edge.target not in self.nodes:
             self.add_node(Node(id=edge.target, label=edge.target))
 
         self.edges.append(edge)
+        self._edge_keys.add(edge_key)
         self.adjacency_list[edge.source].append(edge.target)
+        return True
 
     def has_cycle(self) -> bool:
         """Wykrywanie cykli w grafie skierowanym (iteracyjny DFS)."""

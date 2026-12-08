@@ -38,6 +38,37 @@ def test_parse_dsl_syntax_errors_line_numbers(bad_code, expected_line):
     assert exc_info.value.line_num == expected_line
 
 
+def test_parse_dsl_rejects_duplicate_node():
+    code = 'a [label="X"]\na [label="Y"]'
+
+    with pytest.raises(DSLSyntaxError) as exc_info:
+        parse_dsl(code)
+
+    assert exc_info.value.line_num == 2
+    assert "już zadeklarowany" in exc_info.value.message
+
+
+def test_parse_dsl_allows_explicit_node_after_edge():
+    graph = parse_dsl('a -> b\na [shape=circle, label="Start"]')
+
+    assert graph.nodes["a"].shape == "circle"
+    assert graph.nodes["a"].label == "Start"
+    assert len(graph.edges) == 1
+
+
+def test_parse_dsl_deduplicates_duplicate_edges():
+    graph = parse_dsl("a -> b\na -> b")
+
+    assert len(graph.edges) == 1
+    assert graph.adjacency_list["a"] == ["b"]
+
+
+def test_parse_dsl_keeps_edges_with_different_labels():
+    graph = parse_dsl('a -> b [label="Tak"]\na -> b [label="Nie"]')
+
+    assert len(graph.edges) == 2
+
+
 # --- 2. Testy integracyjne REST API (app.py) ---
 def test_api_render_success_and_error():
     client = app.test_client()

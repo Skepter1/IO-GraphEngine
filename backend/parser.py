@@ -33,6 +33,7 @@ def _parse_attributes(raw_attrs: str, line_num: int) -> Dict[str, str]:
 
 def parse_dsl(source_code: str) -> Graph:
     graph = Graph()
+    declared_node_ids: set[str] = set()
 
     for line_num, raw_line in enumerate(source_code.splitlines(), start=1):
         line = raw_line.strip()
@@ -65,6 +66,12 @@ def parse_dsl(source_code: str) -> Graph:
             )
 
         label = attrs.get("label", node_id)
+        if node_id in declared_node_ids:
+            raise DSLSyntaxError(
+                line_num, f"Węzeł '{node_id}' został już zadeklarowany."
+            )
+
+        declared_node_ids.add(node_id)
         graph.add_node(Node(id=node_id, label=label, shape=shape))
 
     return graph

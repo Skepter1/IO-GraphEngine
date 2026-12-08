@@ -23,6 +23,12 @@ export interface DiagramEdge {
   points: Point[];
 }
 
+export interface DiagramExample {
+    id: number,
+    name: string,
+    code: string
+}
+
 export interface RenderRequest {
   code: string;
 }

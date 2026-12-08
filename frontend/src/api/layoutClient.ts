@@ -52,7 +52,7 @@ export async function renderDiagram(code: string): Promise<GraphLayoutResponse> 
       .catch(() => null)) as ApiErrorResponse | null;
 
     const message =
-      errorBody?.message ?? `Błąd serwera (HTTP ${response.status}).`;
+      errorBody?.error ?? `Błąd serwera (HTTP ${response.status}).`;
 
     throw new LayoutClientError(
       message,

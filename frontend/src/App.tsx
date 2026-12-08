@@ -25,12 +25,12 @@ export default function App() {
 
       if (error instanceof LayoutClientError) {
         setError({
-          message: error.message,
+          error: error.message,
           line: error.line
         });
         setStatus("Błąd")
       } else {
-        setError({ message: "Wystąpił nieoczekiwany błąd podczas generowania" });
+        setError({ error: "Wystąpił nieoczekiwany błąd podczas generowania" });
         setStatus("Błąd")
       }
     } finally {
@@ -58,7 +58,11 @@ export default function App() {
             type="button"
             className="secondaryBtn"
             disabled={isLoading}
-            onClick={() => setSource('A [label="Start"] -> B [label="Koniec"]')}
+            onClick={() => setSource(`A [label="Start", shape=circle] 
+B [label="Warunek?", shape=diamond]
+C [label="Koniec", shape=rect]
+A -> B [label="dalej"]
+B -> C [label="tak"]`)}
           >
             Przykład
           </button>
@@ -84,8 +88,8 @@ export default function App() {
       {error && (
         <div className="errorBanner" role="alert">
           {error.line !== undefined
-            ? `Błąd w linii ${error.line}: ${error.message}`
-            : error.message}
+            ? `Błąd w linii ${error.line}: ${error.error}`
+            : error.error}
         </div>
       )}
 

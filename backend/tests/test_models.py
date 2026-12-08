@@ -114,3 +114,68 @@ def test_graph_rejects_non_edge():
 
     with pytest.raises(ModelValidationError, match="obiekt Edge"):
         graph.add_edge("A -> B")
+
+
+def test_has_cycle_handles_large_acyclic_graph():
+    graph = Graph()
+
+    for index in range(10_000):
+        graph.add_edge(Edge(f"N{index}", f"N{index + 1}"))
+
+    assert len(graph.nodes) == 10_001
+    assert graph.has_cycle() is False
+
+
+def test_graph_add_edge_deduplicates_exact_edge():
+    graph = Graph()
+
+    assert graph.add_edge(Edge("A", "B")) is True
+    assert graph.add_edge(Edge("A", "B")) is False
+
+    assert len(graph.edges) == 1
+    assert graph.adjacency_list["A"] == ["B"]
+
+
+def test_graph_add_edge_allows_same_nodes_with_different_labels():
+    graph = Graph()
+
+    assert graph.add_edge(Edge("A", "B", label="Tak")) is True
+    assert graph.add_edge(Edge("A", "B", label="Nie")) is True
+
+    assert len(graph.edges) == 2
+    assert graph.adjacency_list["A"] == ["B", "B"]
+
+
+def test_graph_add_edge_allows_reverse_edge():
+    graph = Graph()
+
+    assert graph.add_edge(Edge("A", "B")) is True
+    assert graph.add_edge(Edge("B", "A")) is True
+
+    assert len(graph.edges) == 2
+
+
+def test_empty_graph_has_no_cycle():
+    assert Graph().has_cycle() is False
+
+
+def test_graph_detects_self_loop():
+    graph = Graph()
+    graph.add_edge(Edge("A", "A"))
+
+    assert graph.adjacency_list["A"] == ["A"]
+    assert graph.has_cycle() is True
+
+
+def test_graph_detects_cycle_in_one_component():
+    graph = Graph()
+
+    # Pierwsza część grafu jest acykliczna.
+    graph.add_edge(Edge("A", "B"))
+    graph.add_edge(Edge("B", "C"))
+
+    # Druga część grafu zawiera cykl.
+    graph.add_edge(Edge("D", "E"))
+    graph.add_edge(Edge("E", "D"))
+
+    assert graph.has_cycle() is True

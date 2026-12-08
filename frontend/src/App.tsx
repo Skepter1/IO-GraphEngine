@@ -3,6 +3,7 @@ import "./App.css";
 import type { ApiErrorResponse, GraphLayoutResponse } from "./types/diagram";
 import { LayoutClientError, renderDiagram } from "./api/layoutClient";
 import DiagramCanvas from "./components/DiagramCanvas";
+import ExamplesGrid from "./components/ExamplesGrid";
 
 export default function App() {
   const [source, setSource] = useState("");
@@ -11,13 +12,15 @@ export default function App() {
   const [error, setError] = useState<ApiErrorResponse | null>(null);
   const [diagram, setDiagram] = useState<GraphLayoutResponse | null>(null);
 
-  async function handleGenerate() {
+  async function handleGenerate(codeOverride?: string) {
+    const codeToRender = codeOverride ?? source;
+
     setError(null);
     setIsLoading(true);
     setStatus("Generowanie...");
 
     try {
-      const result = await renderDiagram(source);
+      const result = await renderDiagram(codeToRender);
       setDiagram(result);
       setStatus(`Wygenerowano: ${result.nodes.length} węzłów, ${result.edges.length} krawędzi`)
     } catch (error) {
@@ -43,6 +46,12 @@ export default function App() {
     setError(null);
     setDiagram(null);
     setStatus("Wyczyszczono");
+  }
+
+  function handleSelectExample(code: string) {
+    setSource(code);
+    handleGenerate(code);
+    window.scrollTo({top: 0, behavior: "smooth"});
   }
 
   return (
@@ -78,7 +87,7 @@ B -> C [label="tak"]`)}
             type="button"
             className="primaryBtn"
             disabled={isLoading}
-            onClick={handleGenerate}
+            onClick={() => handleGenerate()}
           >
             {isLoading ? "Generowanie..." : "Generuj schemat"}
           </button>
@@ -106,6 +115,9 @@ B -> C [label="tak"]`)}
           <DiagramCanvas diagram={diagram} />
         </div>
       </div>
+      <ExamplesGrid onSelectExample={handleSelectExample}>
+
+      </ExamplesGrid>
     </div>
   );
 }

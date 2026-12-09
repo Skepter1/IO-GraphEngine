@@ -39,12 +39,51 @@ def _strip_inline_comment(line: str) -> str:
     return line
 
 
+def _split_attributes(raw_attrs: str) -> list[str]:
+    """Dzieli atrybuty po przecinkach tylko poza cudzysłowami."""
+    parts: list[str] = []
+    current: list[str] = []
+    in_quotes = False
+    escaped = False
+
+    for char in raw_attrs:
+        if escaped:
+            current.append(char)
+            escaped = False
+            continue
+
+        if char == "\\" and in_quotes:
+            current.append(char)
+            escaped = True
+            continue
+
+        if char == '"':
+            in_quotes = not in_quotes
+            current.append(char)
+            continue
+
+        if char == "," and not in_quotes:
+            part = "".join(current).strip()
+            if part:
+                parts.append(part)
+            current = []
+            continue
+
+        current.append(char)
+
+    part = "".join(current).strip()
+    if part:
+        parts.append(part)
+
+    return parts
+
+
 def _parse_attributes(raw_attrs: str, line_num: int) -> Dict[str, str]:
     attrs: Dict[str, str] = {}
     if not raw_attrs or not raw_attrs.strip():
         return attrs
 
-    parts = [p.strip() for p in raw_attrs.split(",") if p.strip()]
+    parts = _split_attributes(raw_attrs)
     for part in parts:
         match = ATTR_PATTERN.fullmatch(part)
         if not match:

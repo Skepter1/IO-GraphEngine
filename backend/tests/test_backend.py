@@ -66,6 +66,44 @@ def test_parse_comment_only_source_returns_empty_graph():
     assert graph.edges == []
 
 
+def test_parse_label_with_comma():
+    graph = parse_dsl('a [label="Start, etap 1"]')
+
+    assert graph.nodes["a"].label == "Start, etap 1"
+
+
+def test_parse_multiple_attributes_with_comma_in_label():
+    graph = parse_dsl('a [shape=diamond, label="Czy OK, czy nie?"]')
+
+    assert graph.nodes["a"].shape == "diamond"
+    assert graph.nodes["a"].label == "Czy OK, czy nie?"
+
+
+def test_parse_edge_label_with_comma():
+    graph = parse_dsl('a -> b [label="Tak, kontynuuj"]')
+
+    assert graph.edges[0].label == "Tak, kontynuuj"
+
+
+def test_parse_label_with_polish_characters_and_comma():
+    graph = parse_dsl('a [label="żółć, gęś jabłko"]')
+
+    assert graph.nodes["a"].label == "żółć, gęś jabłko"
+
+
+def test_parse_label_with_leading_and_trailing_comma():
+    graph = parse_dsl('a [label=",x,"]')
+
+    assert graph.nodes["a"].label == ",x,"
+
+
+def test_parse_attribute_after_quoted_comma():
+    graph = parse_dsl('a [label="x, y", shape=circle]')
+
+    assert graph.nodes["a"].label == "x, y"
+    assert graph.nodes["a"].shape == "circle"
+
+
 @pytest.mark.parametrize("bad_code, expected_line", [
     ("a [shape=triangle]", 1),
     ("a -> b\nc [label=bez_cudzyslowu_i ze spacjami]", 2),

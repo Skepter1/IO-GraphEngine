@@ -134,6 +134,39 @@ def test_parse_escaped_quote_with_comment_after_label():
     assert graph.nodes["a"].label == 'say "hi" # inside'
 
 
+def test_parse_polish_label_with_comma_and_escaped_quotes():
+    graph = parse_dsl('a [label="Żółć, gęś \\"jaźń\\""]')
+
+    assert graph.nodes["a"].label == 'Żółć, gęś "jaźń"'
+
+
+def test_parse_multiple_attributes_with_polish_and_escaped_quotes():
+    graph = parse_dsl(
+        'a [shape=diamond, label="Czy \\"OK\\", czy nie?"] # komentarz'
+    )
+
+    assert graph.nodes["a"].shape == "diamond"
+    assert graph.nodes["a"].label == 'Czy "OK", czy nie?'
+
+
+def test_parse_edge_label_with_polish_comma_and_escaped_quotes():
+    graph = parse_dsl('a -> b [label="Żółć, \\"gęś\\""] # komentarz')
+
+    assert graph.edges[0].label == 'Żółć, "gęś"'
+
+
+def test_parse_hash_inside_quoted_label_with_escaped_quotes():
+    graph = parse_dsl('a [label="C# \\"sharp\\""] # comment')
+
+    assert graph.nodes["a"].label == 'C# "sharp"'
+
+
+def test_parse_escaped_backslash_with_comma_and_polish():
+    graph = parse_dsl('a [label="C:\\\\temp, Żółć"]')
+
+    assert graph.nodes["a"].label == "C:\\temp, Żółć"
+
+
 @pytest.mark.parametrize("bad_code, expected_line", [
     ("a [shape=triangle]", 1),
     ("a -> b\nc [label=bez_cudzyslowu_i ze spacjami]", 2),

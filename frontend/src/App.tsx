@@ -1,6 +1,6 @@
 import { useState } from "react";
 import "./App.css";
-import type { ApiErrorResponse, GraphLayoutResponse } from "./types/diagram";
+import type { GraphLayoutResponse } from "./types/diagram";
 import { LayoutClientError, renderDiagram } from "./api/layoutClient";
 import DiagramCanvas from "./components/DiagramCanvas";
 import ExamplesGrid from "./components/ExamplesGrid";
@@ -9,7 +9,7 @@ export default function App() {
   const [source, setSource] = useState("");
   const [status, setStatus] = useState("Gotowe");
   const [isLoading, setIsLoading] = useState<boolean>(false);
-  const [error, setError] = useState<ApiErrorResponse | null>(null);
+  const [error, setError] = useState<LayoutClientError | null>(null);
   const [diagram, setDiagram] = useState<GraphLayoutResponse | null>(null);
 
   async function handleGenerate(codeOverride?: string) {
@@ -22,24 +22,34 @@ export default function App() {
     try {
       const result = await renderDiagram(codeToRender);
       setDiagram(result);
-      setStatus(`Wygenerowano: ${result.nodes.length} węzłów, ${result.edges.length} krawędzi`)
-    } catch (error) {
+      setStatus(
+        `Wygenerowano: ${result.nodes.length} węzłów, ${result.edges.length} krawędzi`
+      );
+    } catch (err) {
       setDiagram(null);
+      setStatus("Błąd");
 
-      if (error instanceof LayoutClientError) {
-        setError({
-          error: error.message,
-          line: error.line
-        });
-        setStatus("Błąd")
+      if (err instanceof LayoutClientError) {
+        setError(err);
       } else {
-        setError({ error: "Wystąpił nieoczekiwany błąd podczas generowania" });
-        setStatus("Błąd")
+        setError(
+          new LayoutClientError(
+            "Wystąpił nieoczekiwany błąd podczas generowania.",
+            "http"
+          )
+        );
       }
     } finally {
       setIsLoading(false);
     }
-  } 
+  }
+
+  function handleSourceChange(nextCode: string) {
+    setSource(nextCode);
+    if (error) {
+      setError(null);
+    }
+  }
 
   function handleClear() {
     setSource("");
@@ -51,7 +61,7 @@ export default function App() {
   function handleSelectExample(code: string) {
     setSource(code);
     handleGenerate(code);
-    window.scrollTo({top: 0, behavior: "smooth"});
+    window.scrollTo({ top: 0, behavior: "smooth" });
   }
 
   return (
@@ -67,19 +77,7 @@ export default function App() {
             type="button"
             className="secondaryBtn"
             disabled={isLoading}
-            onClick={() => setSource(`A [label="Start", shape=circle] 
-B [label="Warunek?", shape=diamond]
-C [label="Koniec", shape=rect]
-A -> B [label="dalej"]
-B -> C [label="tak"]`)}
-          >
-            Przykład
-          </button>
-          <button
-            type="button"
-            className="secondaryBtn"
-            disabled={isLoading}
-            onClick={handleClear}
+            onClick={() => handleClear()}
           >
             Wyczyść
           </button>
@@ -97,8 +95,8 @@ B -> C [label="tak"]`)}
       {error && (
         <div className="errorBanner" role="alert">
           {error.line !== undefined
-            ? `Błąd w linii ${error.line}: ${error.error}`
-            : error.error}
+            ? `Linia ${error.line}: ${error.message}`
+            : error.message}
         </div>
       )}
 
@@ -106,7 +104,7 @@ B -> C [label="tak"]`)}
         <div className="textContainer">
           <textarea
             value={source}
-            onChange={(e) => setSource(e.target.value)}
+            onChange={(e) => handleSourceChange(e.target.value)}
             placeholder="Wpisz opis diagramu, np. A -> B"
             disabled={isLoading}
           />
@@ -115,9 +113,8 @@ B -> C [label="tak"]`)}
           <DiagramCanvas diagram={diagram} />
         </div>
       </div>
-      <ExamplesGrid onSelectExample={handleSelectExample}>
 
-      </ExamplesGrid>
+      <ExamplesGrid onSelectExample={handleSelectExample} />
     </div>
   );
 }

@@ -104,6 +104,36 @@ def test_parse_attribute_after_quoted_comma():
     assert graph.nodes["a"].shape == "circle"
 
 
+def test_parse_escaped_quotes_in_label():
+    graph = parse_dsl('a [label="say \\"hi\\""]')
+
+    assert graph.nodes["a"].label == 'say "hi"'
+
+
+def test_parse_escaped_quotes_and_comma_in_label():
+    graph = parse_dsl('a [label="say \\"hi, there\\""]')
+
+    assert graph.nodes["a"].label == 'say "hi, there"'
+
+
+def test_parse_escaped_quotes_in_edge_label():
+    graph = parse_dsl('a -> b [label="say \\"go\\""]')
+
+    assert graph.edges[0].label == 'say "go"'
+
+
+def test_parse_escaped_backslash_in_label():
+    graph = parse_dsl('a [label="C:\\\\temp"]')
+
+    assert graph.nodes["a"].label == "C:\\temp"
+
+
+def test_parse_escaped_quote_with_comment_after_label():
+    graph = parse_dsl('a [label="say \\"hi\\" # inside"] # comment')
+
+    assert graph.nodes["a"].label == 'say "hi" # inside'
+
+
 @pytest.mark.parametrize("bad_code, expected_line", [
     ("a [shape=triangle]", 1),
     ("a -> b\nc [label=bez_cudzyslowu_i ze spacjami]", 2),

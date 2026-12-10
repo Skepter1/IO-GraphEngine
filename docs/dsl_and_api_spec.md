@@ -5,7 +5,7 @@
 * **Deklaracja węzła:** `id [shape=kształt, label="Tekst etykiety"]`
   * `id`: unikalny identyfikator (litery, cyfry, podkreślenie `_`).
   * `shape` (opcjonalny, domyślnie `rect`): `rect` (prostokąt), `circle` (koło), `diamond` (romb).
-  * `label` (opcjonalny, domyślnie równy `id`): dowolny tekst w cudzysłowie. Wartość w cudzysłowie może zawierać przecinki, np. `label="Start, etap 1"`.
+  * `label` (opcjonalny, domyślnie równy `id`): dowolny tekst w cudzysłowie. Wartość w cudzysłowie może zawierać przecinki oraz escapowane cudzysłowy, np. `label="Start, etap 1"` i `label="powiedział \"hi\""`.
 * **Deklaracja krawędzi:** `id_zrodla -> id_celu [label="Etykieta"]`
   * Jeśli węzeł źródłowy lub docelowy nie był wcześniej zadeklarowany, parser tworzy go automatycznie z domyślnym kształtem `rect`.
 

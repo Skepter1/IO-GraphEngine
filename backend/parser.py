@@ -12,7 +12,97 @@ class DSLSyntaxError(Exception):
 
 NODE_PATTERN = re.compile(r"^([a-zA-Z0-9_]+)\s*(?:\[(.*)\])?$")
 EDGE_PATTERN = re.compile(r"^([a-zA-Z0-9_]+)\s*->\s*([a-zA-Z0-9_]+)\s*(?:\[(.*)\])?$")
-ATTR_PATTERN = re.compile(r'([a-zA-Z_]+)\s*=\s*(?:"([^"]*)"|([a-zA-Z0-9_]+))')
+ATTR_PATTERN = re.compile(r'([a-zA-Z_]+)\s*=\s*(?:"((?:[^"\\]|\\.)*)"|([a-zA-Z0-9_]+))')
+
+
+def _strip_inline_comment(line: str) -> str:
+    """Usuwa komentarz # tylko poza cudzysłowami."""
+    in_quotes = False
+    escaped = False
+
+    for index, char in enumerate(line):
+        if escaped:
+            escaped = False
+            continue
+
+        if char == "\\" and in_quotes:
+            escaped = True
+            continue
+
+        if char == '"':
+            in_quotes = not in_quotes
+            continue
+
+        if char == "#" and not in_quotes:
+            return line[:index].rstrip()
+
+    return line
+
+
+def _split_attributes(raw_attrs: str) -> list[str]:
+    """Dzieli atrybuty po przecinkach tylko poza cudzysłowami."""
+    parts: list[str] = []
+    current: list[str] = []
+    in_quotes = False
+    escaped = False
+
+    for char in raw_attrs:
+        if escaped:
+            current.append(char)
+            escaped = False
+            continue
+
+        if char == "\\" and in_quotes:
+            current.append(char)
+            escaped = True
+            continue
+
+        if char == '"':
+            in_quotes = not in_quotes
+            current.append(char)
+            continue
+
+        if char == "," and not in_quotes:
+            part = "".join(current).strip()
+            if part:
+                parts.append(part)
+            current = []
+            continue
+
+        current.append(char)
+
+    part = "".join(current).strip()
+    if part:
+        parts.append(part)
+
+    return parts
+
+
+def _unescape_quoted_value(value: str) -> str:
+    """Zamienia \\" na " i \\\\ na \\"""
+    result: list[str] = []
+    escaped = False
+
+    for char in value:
+        if escaped:
+            if char in ('"', "\\"):
+                result.append(char)
+            else:
+                result.append("\\")
+                result.append(char)
+            escaped = False
+            continue
+
+        if char == "\\":
+            escaped = True
+            continue
+
+        result.append(char)
+
+    if escaped:
+        result.append("\\")
+
+    return "".join(result)
 
 
 def _parse_attributes(raw_attrs: str, line_num: int) -> Dict[str, str]:
@@ -20,13 +110,16 @@ def _parse_attributes(raw_attrs: str, line_num: int) -> Dict[str, str]:
     if not raw_attrs or not raw_attrs.strip():
         return attrs
 
-    parts = [p.strip() for p in raw_attrs.split(",") if p.strip()]
+    parts = _split_attributes(raw_attrs)
     for part in parts:
         match = ATTR_PATTERN.fullmatch(part)
         if not match:
             raise DSLSyntaxError(line_num, f"Niepoprawny atrybut: '{part}'")
         key = match.group(1)
-        val = match.group(2) if match.group(2) is not None else match.group(3)
+        if match.group(2) is not None:
+            val = _unescape_quoted_value(match.group(2))
+        else:
+            val = match.group(3)
         attrs[key] = val
     return attrs
 
@@ -36,8 +129,8 @@ def parse_dsl(source_code: str) -> Graph:
     declared_node_ids: set[str] = set()
 
     for line_num, raw_line in enumerate(source_code.splitlines(), start=1):
-        line = raw_line.strip()
-        if not line or line.startswith("#"):
+        line = _strip_inline_comment(raw_line).strip()
+        if not line:
             continue
 
         if "->" in line:

@@ -27,6 +27,146 @@ def test_parse_valid_dsl_with_comments_and_attributes():
     assert g.edges[0].label == "Dalej"
 
 
+def test_parse_inline_comment_on_edge():
+    graph = parse_dsl("a -> b # komentarz")
+
+    assert len(graph.edges) == 1
+    assert graph.edges[0].source == "a"
+    assert graph.edges[0].target == "b"
+
+
+def test_parse_inline_comment_on_node():
+    graph = parse_dsl("a [shape=circle] # komentarz")
+
+    assert graph.nodes["a"].shape == "circle"
+
+
+def test_parse_comment_after_edge_label():
+    graph = parse_dsl('a -> b [label="Tak"] # komentarz')
+
+    assert graph.edges[0].label == "Tak"
+
+
+def test_parse_hash_inside_quoted_label_is_preserved():
+    graph = parse_dsl('a [label="C#"]')
+
+    assert graph.nodes["a"].label == "C#"
+
+
+def test_parse_comment_after_quoted_label():
+    graph = parse_dsl('a [label="Start #1"] # komentarz')
+
+    assert graph.nodes["a"].label == "Start #1"
+
+
+def test_parse_comment_only_source_returns_empty_graph():
+    graph = parse_dsl("   # komentarz\n# drugi komentarz")
+
+    assert graph.nodes == {}
+    assert graph.edges == []
+
+
+def test_parse_label_with_comma():
+    graph = parse_dsl('a [label="Start, etap 1"]')
+
+    assert graph.nodes["a"].label == "Start, etap 1"
+
+
+def test_parse_multiple_attributes_with_comma_in_label():
+    graph = parse_dsl('a [shape=diamond, label="Czy OK, czy nie?"]')
+
+    assert graph.nodes["a"].shape == "diamond"
+    assert graph.nodes["a"].label == "Czy OK, czy nie?"
+
+
+def test_parse_edge_label_with_comma():
+    graph = parse_dsl('a -> b [label="Tak, kontynuuj"]')
+
+    assert graph.edges[0].label == "Tak, kontynuuj"
+
+
+def test_parse_label_with_polish_characters_and_comma():
+    graph = parse_dsl('a [label="żółć, gęś jabłko"]')
+
+    assert graph.nodes["a"].label == "żółć, gęś jabłko"
+
+
+def test_parse_label_with_leading_and_trailing_comma():
+    graph = parse_dsl('a [label=",x,"]')
+
+    assert graph.nodes["a"].label == ",x,"
+
+
+def test_parse_attribute_after_quoted_comma():
+    graph = parse_dsl('a [label="x, y", shape=circle]')
+
+    assert graph.nodes["a"].label == "x, y"
+    assert graph.nodes["a"].shape == "circle"
+
+
+def test_parse_escaped_quotes_in_label():
+    graph = parse_dsl('a [label="say \\"hi\\""]')
+
+    assert graph.nodes["a"].label == 'say "hi"'
+
+
+def test_parse_escaped_quotes_and_comma_in_label():
+    graph = parse_dsl('a [label="say \\"hi, there\\""]')
+
+    assert graph.nodes["a"].label == 'say "hi, there"'
+
+
+def test_parse_escaped_quotes_in_edge_label():
+    graph = parse_dsl('a -> b [label="say \\"go\\""]')
+
+    assert graph.edges[0].label == 'say "go"'
+
+
+def test_parse_escaped_backslash_in_label():
+    graph = parse_dsl('a [label="C:\\\\temp"]')
+
+    assert graph.nodes["a"].label == "C:\\temp"
+
+
+def test_parse_escaped_quote_with_comment_after_label():
+    graph = parse_dsl('a [label="say \\"hi\\" # inside"] # comment')
+
+    assert graph.nodes["a"].label == 'say "hi" # inside'
+
+
+def test_parse_polish_label_with_comma_and_escaped_quotes():
+    graph = parse_dsl('a [label="Żółć, gęś \\"jaźń\\""]')
+
+    assert graph.nodes["a"].label == 'Żółć, gęś "jaźń"'
+
+
+def test_parse_multiple_attributes_with_polish_and_escaped_quotes():
+    graph = parse_dsl(
+        'a [shape=diamond, label="Czy \\"OK\\", czy nie?"] # komentarz'
+    )
+
+    assert graph.nodes["a"].shape == "diamond"
+    assert graph.nodes["a"].label == 'Czy "OK", czy nie?'
+
+
+def test_parse_edge_label_with_polish_comma_and_escaped_quotes():
+    graph = parse_dsl('a -> b [label="Żółć, \\"gęś\\""] # komentarz')
+
+    assert graph.edges[0].label == 'Żółć, "gęś"'
+
+
+def test_parse_hash_inside_quoted_label_with_escaped_quotes():
+    graph = parse_dsl('a [label="C# \\"sharp\\""] # comment')
+
+    assert graph.nodes["a"].label == 'C# "sharp"'
+
+
+def test_parse_escaped_backslash_with_comma_and_polish():
+    graph = parse_dsl('a [label="C:\\\\temp, Żółć"]')
+
+    assert graph.nodes["a"].label == "C:\\temp, Żółć"
+
+
 @pytest.mark.parametrize("bad_code, expected_line", [
     ("a [shape=triangle]", 1),
     ("a -> b\nc [label=bez_cudzyslowu_i ze spacjami]", 2),

@@ -25,9 +25,16 @@ def render_graph():
         # TODO(integration): podpięcie potoku przetwarzania: layout_engine.compute(graph) -> edge_router.route(graph)
         return jsonify(graph.to_dict()), 200
     except DSLSyntaxError as exc:
+        errors = getattr(exc, "errors", None)
+        if errors:
+            error_items = [error.to_dict() for error in errors]
+        else:
+            error_items = [{"line": exc.line_num, "message": exc.message}]
+
         return jsonify({
             "error": exc.message,
-            "line": exc.line_num
+            "line": exc.line_num,
+            "errors": error_items,
         }), 422
 
 

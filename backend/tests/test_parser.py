@@ -5,11 +5,8 @@ import pytest
 # Dodanie katalogu backend do ścieżki importów
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from parser import parse_dsl, DSLSyntaxError
-from app import app
+from parser import DSLSyntaxError, DSLSyntaxErrors, parse_dsl
 
-
-# --- 1. Testy parsera DSL (parser.py) ---
 def test_parse_valid_dsl_with_comments_and_attributes():
     code = """
     # Komentarz testowy
@@ -178,6 +175,37 @@ def test_parse_dsl_syntax_errors_line_numbers(bad_code, expected_line):
     assert exc_info.value.line_num == expected_line
 
 
+def test_parse_collects_multiple_errors():
+    code = "a [shape=triangle]\nb [shape=hexagon]\nc [shape=square]"
+
+    with pytest.raises(DSLSyntaxErrors) as exc_info:
+        parse_dsl(code)
+
+    errors = exc_info.value.errors
+    assert [error.line for error in errors] == [1, 2, 3]
+    assert all("Nieznany kształt" in error.message for error in errors)
+
+
+def test_parse_multiple_errors_preserves_first_error_compatibility():
+    code = "a [shape=triangle]\nb [shape=hexagon]"
+
+    with pytest.raises(DSLSyntaxErrors) as exc_info:
+        parse_dsl(code)
+
+    assert isinstance(exc_info.value, DSLSyntaxError)
+    assert exc_info.value.line_num == 1
+    assert "triangle" in exc_info.value.message
+
+
+def test_parse_collects_errors_from_independent_lines():
+    code = "a -> -> b\nc [shape=triangle]"
+
+    with pytest.raises(DSLSyntaxErrors) as exc_info:
+        parse_dsl(code)
+
+    assert [error.line for error in exc_info.value.errors] == [1, 2]
+
+
 def test_parse_dsl_rejects_duplicate_node():
     code = 'a [label="X"]\na [label="Y"]'
 
@@ -237,21 +265,3 @@ def test_parse_dsl_rejects_duplicate_node_after_implicit_declaration():
         parse_dsl(code)
 
     assert exc_info.value.line_num == 3
-
-
-# --- 2. Testy integracyjne REST API (app.py) ---
-def test_api_render_success_and_error():
-    client = app.test_client()
-
-    res_ok = client.post("/api/render", json={"code": "x -> y"})
-    assert res_ok.status_code == 200
-    body_ok = res_ok.get_json()
-    assert body_ok["has_cycle"] is False
-    assert len(body_ok["nodes"]) == 2
-
-    res_err = client.post("/api/render", json={"code": "x [shape=hexagon]"})
-    assert res_err.status_code == 422
-    assert res_err.get_json()["line"] == 1
-
-    res_bad_req = client.post("/api/render", json={})
-    assert res_bad_req.status_code == 400

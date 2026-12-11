@@ -1,0 +1,50 @@
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+
+from app import app
+
+
+def test_api_render_success_and_error():
+    client = app.test_client()
+
+    res_ok = client.post("/api/render", json={"code": "x -> y"})
+    assert res_ok.status_code == 200
+    body_ok = res_ok.get_json()
+    assert body_ok["has_cycle"] is False
+    assert len(body_ok["nodes"]) == 2
+
+    res_err = client.post("/api/render", json={"code": "x [shape=hexagon]"})
+    assert res_err.status_code == 422
+    assert res_err.get_json()["line"] == 1
+
+    res_bad_req = client.post("/api/render", json={})
+    assert res_bad_req.status_code == 400
+
+
+def test_api_render_returns_all_parse_errors():
+    client = app.test_client()
+
+    response = client.post(
+        "/api/render",
+        json={"code": "a [shape=triangle]\nb [shape=hexagon]"},
+    )
+
+    assert response.status_code == 422
+    body = response.get_json()
+    assert body["line"] == 1
+    assert "triangle" in body["error"]
+    assert [error["line"] for error in body["errors"]] == [1, 2]
+    assert all("message" in error for error in body["errors"])
+
+
+def test_api_render_single_error_includes_errors_list():
+    client = app.test_client()
+
+    response = client.post("/api/render", json={"code": "x [shape=hexagon]"})
+
+    assert response.status_code == 422
+    body = response.get_json()
+    assert len(body["errors"]) == 1
+    assert body["errors"][0]["line"] == 1

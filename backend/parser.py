@@ -1,4 +1,5 @@
 import re
+from dataclasses import dataclass
 from typing import Dict
 from models import ALLOWED_SHAPES, Edge, Graph, Node
 
@@ -8,6 +9,22 @@ class DSLSyntaxError(Exception):
         self.line_num = line_num
         self.message = message
         super().__init__(f"Błąd składni w linii {line_num}: {message}")
+
+
+@dataclass
+class ParseError:
+    line: int
+    message: str
+
+    def to_dict(self) -> dict:
+        return {"line": self.line, "message": self.message}
+
+
+class DSLSyntaxErrors(DSLSyntaxError):
+    def __init__(self, errors: list[ParseError]):
+        self.errors = errors
+        first = errors[0]
+        super().__init__(first.line, first.message)
 
 
 NODE_PATTERN = re.compile(r"^([a-zA-Z0-9_]+)\s*(?:\[(.*)\])?$")
@@ -127,44 +144,55 @@ def _parse_attributes(raw_attrs: str, line_num: int) -> Dict[str, str]:
 def parse_dsl(source_code: str) -> Graph:
     graph = Graph()
     declared_node_ids: set[str] = set()
+    errors: list[ParseError] = []
 
     for line_num, raw_line in enumerate(source_code.splitlines(), start=1):
-        line = _strip_inline_comment(raw_line).strip()
-        if not line:
-            continue
+        try:
+            line = _strip_inline_comment(raw_line).strip()
+            if not line:
+                continue
 
-        if "->" in line:
-            edge_match = EDGE_PATTERN.fullmatch(line)
-            if not edge_match:
-                raise DSLSyntaxError(line_num, f"Niepoprawna składnia połączenia: '{line}'")
+            if "->" in line:
+                edge_match = EDGE_PATTERN.fullmatch(line)
+                if not edge_match:
+                    raise DSLSyntaxError(
+                        line_num, f"Niepoprawna składnia połączenia: '{line}'"
+                    )
 
-            src, dst, raw_attrs = edge_match.groups()
+                src, dst, raw_attrs = edge_match.groups()
+                attrs = _parse_attributes(raw_attrs, line_num)
+                edge = Edge(source=src, target=dst, label=attrs.get("label", ""))
+                graph.add_edge(edge)
+                continue
+
+            node_match = NODE_PATTERN.fullmatch(line)
+            if not node_match:
+                raise DSLSyntaxError(
+                    line_num, f"Nierozpoznana instrukcja: '{line}'"
+                )
+
+            node_id, raw_attrs = node_match.groups()
             attrs = _parse_attributes(raw_attrs, line_num)
-            edge = Edge(source=src, target=dst, label=attrs.get("label", ""))
-            graph.add_edge(edge)
-            continue
 
-        node_match = NODE_PATTERN.fullmatch(line)
-        if not node_match:
-            raise DSLSyntaxError(line_num, f"Nierozpoznana instrukcja: '{line}'")
+            shape = attrs.get("shape", "rect")
+            if shape not in ALLOWED_SHAPES:
+                raise DSLSyntaxError(
+                    line_num,
+                    f"Nieznany kształt '{shape}'. Dozwolone: {', '.join(sorted(ALLOWED_SHAPES))}",
+                )
 
-        node_id, raw_attrs = node_match.groups()
-        attrs = _parse_attributes(raw_attrs, line_num)
+            label = attrs.get("label", node_id)
+            if node_id in declared_node_ids:
+                raise DSLSyntaxError(
+                    line_num, f"Węzeł '{node_id}' został już zadeklarowany."
+                )
 
-        shape = attrs.get("shape", "rect")
-        if shape not in ALLOWED_SHAPES:
-            raise DSLSyntaxError(
-                line_num,
-                f"Nieznany kształt '{shape}'. Dozwolone: {', '.join(sorted(ALLOWED_SHAPES))}",
-            )
+            declared_node_ids.add(node_id)
+            graph.add_node(Node(id=node_id, label=label, shape=shape))
+        except DSLSyntaxError as exc:
+            errors.append(ParseError(exc.line_num, exc.message))
 
-        label = attrs.get("label", node_id)
-        if node_id in declared_node_ids:
-            raise DSLSyntaxError(
-                line_num, f"Węzeł '{node_id}' został już zadeklarowany."
-            )
-
-        declared_node_ids.add(node_id)
-        graph.add_node(Node(id=node_id, label=label, shape=shape))
+    if errors:
+        raise DSLSyntaxErrors(errors)
 
     return graph

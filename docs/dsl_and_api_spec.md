@@ -63,3 +63,35 @@ proc -> end
   ]
 }
 ```
+
+Odpowiedź `200` może zawierać pole `warnings` z listą ostrzeżeń. Przykład:
+
+```json
+{
+  "warnings": [
+    {
+      "line": 1,
+      "code": "W001",
+      "message": "Nieznany atrybut 'color' w węźle 'a'."
+    }
+  ]
+}
+```
+
+### Response 422 Unprocessable Entity
+```json
+{
+  "error": "Nieznany kształt 'triangle'. Dozwolone: circle, diamond, rect.",
+  "line": 1,
+  "code": "E004",
+  "errors": [
+    {
+      "line": 1,
+      "code": "E004",
+      "message": "Nieznany kształt 'triangle'. Dozwolone: circle, diamond, rect."
+    }
+  ]
+}
+```
+
+Katalog kodów błędów znajduje się w `docs/error_codes.md`.

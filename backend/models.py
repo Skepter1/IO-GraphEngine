@@ -85,6 +85,7 @@ class Graph:
     nodes: Dict[str, Node] = field(default_factory=dict)
     edges: List[Edge] = field(default_factory=list)
     adjacency_list: Dict[str, List[str]] = field(default_factory=dict)
+    warnings: List[dict] = field(default_factory=list, repr=False, compare=False)
     _edge_keys: Set[Tuple[str, str, str]] = field(
         default_factory=set, init=False, repr=False, compare=False
     )
@@ -156,4 +157,5 @@ class Graph:
             "has_cycle": self.has_cycle(),
             "nodes": [node.to_dict() for node in self.nodes.values()],
             "edges": [edge.to_dict() for edge in self.edges],
+            "warnings": self.warnings,
         }

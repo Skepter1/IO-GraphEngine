@@ -63,3 +63,21 @@ proc -> end
   ]
 }
 ```
+
+### Response 422 Unprocessable Entity
+```json
+{
+  "error": "Nieznany kształt 'triangle'. Dozwolone: circle, diamond, rect.",
+  "line": 1,
+  "code": "E004",
+  "errors": [
+    {
+      "line": 1,
+      "code": "E004",
+      "message": "Nieznany kształt 'triangle'. Dozwolone: circle, diamond, rect."
+    }
+  ]
+}
+```
+
+Katalog kodów błędów znajduje się w `docs/error_codes.md`.

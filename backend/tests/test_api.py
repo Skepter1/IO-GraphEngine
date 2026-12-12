@@ -48,3 +48,17 @@ def test_api_render_single_error_includes_errors_list():
     body = response.get_json()
     assert len(body["errors"]) == 1
     assert body["errors"][0]["line"] == 1
+
+
+def test_api_render_returns_error_codes():
+    client = app.test_client()
+
+    response = client.post(
+        "/api/render",
+        json={"code": "a [shape=triangle]\nb [shape=hexagon]"},
+    )
+
+    assert response.status_code == 422
+    body = response.get_json()
+    assert body["code"] == "E004"
+    assert [error["code"] for error in body["errors"]] == ["E004", "E004"]

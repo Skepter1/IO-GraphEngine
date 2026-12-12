@@ -29,11 +29,16 @@ def render_graph():
         if errors:
             error_items = [error.to_dict() for error in errors]
         else:
-            error_items = [{"line": exc.line_num, "message": exc.message}]
+            error_items = [{
+                "line": exc.line_num,
+                "code": exc.code,
+                "message": exc.message,
+            }]
 
         return jsonify({
             "error": exc.message,
             "line": exc.line_num,
+            "code": exc.code,
             "errors": error_items,
         }), 422
 

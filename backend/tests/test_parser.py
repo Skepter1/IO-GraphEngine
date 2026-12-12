@@ -175,6 +175,23 @@ def test_parse_dsl_syntax_errors_line_numbers(bad_code, expected_line):
     assert exc_info.value.line_num == expected_line
 
 
+@pytest.mark.parametrize(
+    "bad_code, expected_code",
+    [
+        ("a -> -> b", "E001"),
+        ("a b", "E002"),
+        ("a [label=bez spacji]", "E003"),
+        ("a [shape=triangle]", "E004"),
+        ('a [label="X"]\na [label="Y"]', "E005"),
+    ],
+)
+def test_parse_dsl_error_codes(bad_code, expected_code):
+    with pytest.raises(DSLSyntaxErrors) as exc_info:
+        parse_dsl(bad_code)
+
+    assert exc_info.value.errors[0].code == expected_code
+
+
 def test_parse_collects_multiple_errors():
     code = "a [shape=triangle]\nb [shape=hexagon]\nc [shape=square]"
 

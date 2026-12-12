@@ -62,3 +62,19 @@ def test_api_render_returns_error_codes():
     body = response.get_json()
     assert body["code"] == "E004"
     assert [error["code"] for error in body["errors"]] == ["E004", "E004"]
+
+
+def test_api_render_returns_warnings():
+    client = app.test_client()
+
+    response = client.post("/api/render", json={"code": "a [color=red]"})
+
+    assert response.status_code == 200
+    body = response.get_json()
+    assert body["warnings"] == [
+        {
+            "line": 1,
+            "code": "W001",
+            "message": "Nieznany atrybut 'color' w węźle 'a'.",
+        }
+    ]

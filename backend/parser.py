@@ -33,6 +33,25 @@ NODE_PATTERN = re.compile(r"^([a-zA-Z0-9_]+)\s*(?:\[(.*)\])?$")
 EDGE_PATTERN = re.compile(r"^([a-zA-Z0-9_]+)\s*->\s*([a-zA-Z0-9_]+)\s*(?:\[(.*)\])?$")
 ATTR_PATTERN = re.compile(r'([a-zA-Z_]+)\s*=\s*(?:"((?:[^"\\]|\\.)*)"|([a-zA-Z0-9_]+))')
 
+NODE_ALLOWED_ATTRIBUTES = {"shape", "label"}
+EDGE_ALLOWED_ATTRIBUTES = {"label"}
+
+
+def _collect_unknown_attributes(
+    attrs: Dict[str, str],
+    allowed: set[str],
+    line_num: int,
+    target: str,
+    graph: Graph,
+) -> None:
+    for key in attrs:
+        if key not in allowed:
+            graph.warnings.append({
+                "line": line_num,
+                "code": "W001",
+                "message": f"Nieznany atrybut '{key}' w {target}.",
+            })
+
 
 def _strip_inline_comment(line: str) -> str:
     """Usuwa komentarz # tylko poza cudzysłowami."""
@@ -167,6 +186,13 @@ def parse_dsl(source_code: str) -> Graph:
 
                 src, dst, raw_attrs = edge_match.groups()
                 attrs = _parse_attributes(raw_attrs, line_num)
+                _collect_unknown_attributes(
+                    attrs,
+                    EDGE_ALLOWED_ATTRIBUTES,
+                    line_num,
+                    f"krawędzi '{src} -> {dst}'",
+                    graph,
+                )
                 edge = Edge(source=src, target=dst, label=attrs.get("label", ""))
                 graph.add_edge(edge)
                 continue
@@ -179,6 +205,13 @@ def parse_dsl(source_code: str) -> Graph:
 
             node_id, raw_attrs = node_match.groups()
             attrs = _parse_attributes(raw_attrs, line_num)
+            _collect_unknown_attributes(
+                attrs,
+                NODE_ALLOWED_ATTRIBUTES,
+                line_num,
+                f"węźle '{node_id}'",
+                graph,
+            )
 
             shape = attrs.get("shape", "rect")
             if shape not in ALLOWED_SHAPES:

@@ -64,6 +64,20 @@ proc -> end
 }
 ```
 
+Odpowiedź `200` może zawierać pole `warnings` z listą ostrzeżeń. Przykład:
+
+```json
+{
+  "warnings": [
+    {
+      "line": 1,
+      "code": "W001",
+      "message": "Nieznany atrybut 'color' w węźle 'a'."
+    }
+  ]
+}
+```
+
 ### Response 422 Unprocessable Entity
 ```json
 {

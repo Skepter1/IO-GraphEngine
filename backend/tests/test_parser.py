@@ -282,3 +282,40 @@ def test_parse_dsl_rejects_duplicate_node_after_implicit_declaration():
         parse_dsl(code)
 
     assert exc_info.value.line_num == 3
+
+
+def test_parse_warns_about_unknown_node_attribute():
+    graph = parse_dsl("a [color=red]")
+
+    assert graph.nodes["a"].label == "a"
+    assert graph.warnings == [
+        {
+            "line": 1,
+            "code": "W001",
+            "message": "Nieznany atrybut 'color' w węźle 'a'.",
+        }
+    ]
+
+
+def test_parse_warns_about_unknown_edge_attribute():
+    graph = parse_dsl("a -> b [color=red]")
+
+    assert len(graph.edges) == 1
+    assert graph.warnings[0]["code"] == "W001"
+    assert graph.warnings[0]["line"] == 1
+    assert "color" in graph.warnings[0]["message"]
+
+
+def test_parse_warns_for_each_unknown_attribute():
+    graph = parse_dsl("a [color=red, style=bold]")
+
+    assert len(graph.warnings) == 2
+    assert [warning["code"] for warning in graph.warnings] == ["W001", "W001"]
+
+
+def test_parse_known_attributes_do_not_warn():
+    graph = parse_dsl(
+        'a [shape=circle, label="Start"]\na -> b [label="Dalej"]'
+    )
+
+    assert graph.warnings == []

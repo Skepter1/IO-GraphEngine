@@ -346,3 +346,29 @@ def test_parse_known_attributes_do_not_warn():
     )
 
     assert graph.warnings == []
+
+
+def test_parse_arrow_inside_label_is_node():
+    graph = parse_dsl('a [label="x->y"]')
+
+    assert graph.nodes["a"].label == "x->y"
+    assert graph.edges == []
+
+
+def test_parse_arrow_inside_edge_label():
+    graph = parse_dsl('a -> b [label="x->y"]')
+
+    assert graph.edges[0].label == "x->y"
+
+
+def test_parse_arrow_inside_label_with_comment():
+    graph = parse_dsl('a [label="x->y"] # komentarz')
+
+    assert graph.nodes["a"].label == "x->y"
+
+
+def test_parse_invalid_edge_still_returns_e001():
+    with pytest.raises(DSLSyntaxErrors) as exc_info:
+        parse_dsl("a -> -> b")
+
+    assert exc_info.value.errors[0].code == "E001"

@@ -65,7 +65,6 @@ def _collect_unknown_attributes(
                 "message": f"Nieznany atrybut '{key}' w {target}.",
             })
 
-
 def _strip_inline_comment(line: str) -> str:
     """Usuwa komentarz # tylko poza cudzysłowami."""
     in_quotes = False
@@ -88,6 +87,36 @@ def _strip_inline_comment(line: str) -> str:
             return line[:index].rstrip()
 
     return line
+
+def _has_arrow_outside_quotes(line: str) -> bool:
+    in_quotes = False
+    escaped = False
+    index = 0
+
+    while index < len(line) - 1:
+        char = line[index]
+
+        if escaped:
+            escaped = False
+            index += 1
+            continue
+
+        if char == "\\" and in_quotes:
+            escaped = True
+            index += 1
+            continue
+
+        if char == '"':
+            in_quotes = not in_quotes
+            index += 1
+            continue
+
+        if not in_quotes and line[index:index + 2] == "->":
+            return True
+
+        index += 1
+
+    return False
 
 
 def _split_attributes(raw_attrs: str) -> list[str]:
@@ -207,20 +236,16 @@ def parse_dsl(source_code: str) -> Graph:
             indent = len(raw_line) - len(raw_line.lstrip())
             line_column = indent + 1
 
-            if "->" in line:
-                edge_match = EDGE_PATTERN.fullmatch(line)
-                if not edge_match:
-                    raise DSLSyntaxError(
-                        line_num,
-                        f"Niepoprawna składnia połączenia: '{line}'",
-                        code="E001",
-                        column=line_column,
-                    )
-
+            edge_match = EDGE_PATTERN.fullmatch(line)
+            if edge_match:
                 src, dst, raw_attrs = edge_match.groups()
                 attrs_start = edge_match.start(3)
-                attrs_base_column = (indent + attrs_start + 1 if attrs_start >= 0 else line_column)
-                attrs, attr_columns = _parse_attributes(raw_attrs, line_num, attrs_base_column)
+                attrs_base_column = (
+                    indent + attrs_start + 1 if attrs_start >= 0 else line_column
+                )
+                attrs, _ = _parse_attributes(
+                    raw_attrs, line_num, attrs_base_column
+                )
                 _collect_unknown_attributes(
                     attrs,
                     EDGE_ALLOWED_ATTRIBUTES,
@@ -233,50 +258,59 @@ def parse_dsl(source_code: str) -> Graph:
                 continue
 
             node_match = NODE_PATTERN.fullmatch(line)
-            if not node_match:
+            if node_match:
+                node_id, raw_attrs = node_match.groups()
+                attrs_start = node_match.start(2)
+                attrs_base_column = (
+                    indent + attrs_start + 1 if attrs_start >= 0 else line_column
+                )
+                attrs, attr_columns = _parse_attributes(
+                    raw_attrs, line_num, attrs_base_column
+                )
+                _collect_unknown_attributes(
+                    attrs,
+                    NODE_ALLOWED_ATTRIBUTES,
+                    line_num,
+                    f"węźle '{node_id}'",
+                    graph,
+                )
+
+                shape = attrs.get("shape", "rect")
+                if shape not in ALLOWED_SHAPES:
+                    raise DSLSyntaxError(
+                        line_num,
+                        f"Nieznany kształt '{shape}'. Dozwolone: {', '.join(sorted(ALLOWED_SHAPES))}",
+                        code="E004",
+                        column=attr_columns.get("shape", line_column),
+                    )
+
+                label = attrs.get("label", node_id)
+                if node_id in declared_node_ids:
+                    raise DSLSyntaxError(
+                        line_num,
+                        f"Węzeł '{node_id}' został już zadeklarowany.",
+                        code="E005",
+                        column=indent + node_match.start(1) + 1,
+                    )
+
+                declared_node_ids.add(node_id)
+                graph.add_node(Node(id=node_id, label=label, shape=shape))
+                continue
+
+            if _has_arrow_outside_quotes(line):
                 raise DSLSyntaxError(
                     line_num,
-                    f"Nierozpoznana instrukcja: '{line}'",
-                    code="E002",
+                    f"Niepoprawna składnia połączenia: '{line}'",
+                    code="E001",
                     column=line_column,
                 )
 
-            node_id, raw_attrs = node_match.groups()
-            attrs_start = node_match.start(2)
-            attrs_base_column = (
-                indent + attrs_start + 1 if attrs_start >= 0 else line_column
-            )
-            attrs, attr_columns = _parse_attributes(
-                raw_attrs, line_num, attrs_base_column
-            )
-            _collect_unknown_attributes(
-                attrs,
-                NODE_ALLOWED_ATTRIBUTES,
+            raise DSLSyntaxError(
                 line_num,
-                f"węźle '{node_id}'",
-                graph,
+                f"Nierozpoznana instrukcja: '{line}'",
+                code="E002",
+                column=line_column,
             )
-
-            shape = attrs.get("shape", "rect")
-            if shape not in ALLOWED_SHAPES:
-                raise DSLSyntaxError(
-                    line_num,
-                    f"Nieznany kształt '{shape}'. Dozwolone: {', '.join(sorted(ALLOWED_SHAPES))}",
-                    code="E004",
-                    column=attr_columns.get("shape", line_column),
-                )
-
-            label = attrs.get("label", node_id)
-            if node_id in declared_node_ids:
-                raise DSLSyntaxError(
-                    line_num,
-                    f"Węzeł '{node_id}' został już zadeklarowany.",
-                    code="E005",
-                    column=indent + node_match.start(1) + 1,
-                )
-
-            declared_node_ids.add(node_id)
-            graph.add_node(Node(id=node_id, label=label, shape=shape))
         except DSLSyntaxError as exc:
             errors.append(
                 ParseError(exc.line_num, exc.column, exc.code, exc.message)

@@ -5,28 +5,41 @@ from models import ALLOWED_SHAPES, Edge, Graph, Node
 
 
 class DSLSyntaxError(Exception):
-    def __init__(self, line_num: int, message: str, code: str = "E000"):
+    def __init__(
+        self,
+        line_num: int,
+        message: str,
+        code: str = "E000",
+        column: int = 1,
+    ):
         self.line_num = line_num
         self.message = message
         self.code = code
+        self.column = column
         super().__init__(f"Błąd składni w linii {line_num}: {message}")
 
 
 @dataclass
 class ParseError:
     line: int
+    column: int
     code: str
     message: str
 
     def to_dict(self) -> dict:
-        return {"line": self.line, "code": self.code, "message": self.message}
+        return {
+            "line": self.line,
+            "column": self.column,
+            "code": self.code,
+            "message": self.message,
+        }
 
 
 class DSLSyntaxErrors(DSLSyntaxError):
     def __init__(self, errors: list[ParseError]):
         self.errors = errors
         first = errors[0]
-        super().__init__(first.line, first.message, first.code)
+        super().__init__(first.line, first.message, first.code, first.column)
 
 
 NODE_PATTERN = re.compile(r"^([a-zA-Z0-9_]+)\s*(?:\[(.*)\])?$")
@@ -143,17 +156,31 @@ def _unescape_quoted_value(value: str) -> str:
     return "".join(result)
 
 
-def _parse_attributes(raw_attrs: str, line_num: int) -> Dict[str, str]:
+def _parse_attributes(
+    raw_attrs: str,
+    line_num: int,
+    base_column: int,
+) -> tuple[Dict[str, str], Dict[str, int]]:
     attrs: Dict[str, str] = {}
+    columns: Dict[str, int] = {}
     if not raw_attrs or not raw_attrs.strip():
-        return attrs
+        return attrs, columns
 
     parts = _split_attributes(raw_attrs)
+    search_offset = 0
     for part in parts:
+        part_index = raw_attrs.find(part, search_offset)
+        if part_index == -1:
+            part_index = search_offset
+        search_offset = part_index + len(part)
+
         match = ATTR_PATTERN.fullmatch(part)
         if not match:
             raise DSLSyntaxError(
-                line_num, f"Niepoprawny atrybut: '{part}'", code="E003"
+                line_num,
+                f"Niepoprawny atrybut: '{part}'",
+                code="E003",
+                column=base_column + part_index,
             )
         key = match.group(1)
         if match.group(2) is not None:
@@ -161,7 +188,9 @@ def _parse_attributes(raw_attrs: str, line_num: int) -> Dict[str, str]:
         else:
             val = match.group(3)
         attrs[key] = val
-    return attrs
+        columns[key] = base_column + part_index
+
+    return attrs, columns
 
 
 def parse_dsl(source_code: str) -> Graph:
@@ -175,6 +204,9 @@ def parse_dsl(source_code: str) -> Graph:
             if not line:
                 continue
 
+            indent = len(raw_line) - len(raw_line.lstrip())
+            line_column = indent + 1
+
             if "->" in line:
                 edge_match = EDGE_PATTERN.fullmatch(line)
                 if not edge_match:
@@ -182,10 +214,13 @@ def parse_dsl(source_code: str) -> Graph:
                         line_num,
                         f"Niepoprawna składnia połączenia: '{line}'",
                         code="E001",
+                        column=line_column,
                     )
 
                 src, dst, raw_attrs = edge_match.groups()
-                attrs = _parse_attributes(raw_attrs, line_num)
+                attrs_start = edge_match.start(3)
+                attrs_base_column = (indent + attrs_start + 1 if attrs_start >= 0 else line_column)
+                attrs, attr_columns = _parse_attributes(raw_attrs, line_num, attrs_base_column)
                 _collect_unknown_attributes(
                     attrs,
                     EDGE_ALLOWED_ATTRIBUTES,
@@ -200,11 +235,20 @@ def parse_dsl(source_code: str) -> Graph:
             node_match = NODE_PATTERN.fullmatch(line)
             if not node_match:
                 raise DSLSyntaxError(
-                    line_num, f"Nierozpoznana instrukcja: '{line}'", code="E002"
+                    line_num,
+                    f"Nierozpoznana instrukcja: '{line}'",
+                    code="E002",
+                    column=line_column,
                 )
 
             node_id, raw_attrs = node_match.groups()
-            attrs = _parse_attributes(raw_attrs, line_num)
+            attrs_start = node_match.start(2)
+            attrs_base_column = (
+                indent + attrs_start + 1 if attrs_start >= 0 else line_column
+            )
+            attrs, attr_columns = _parse_attributes(
+                raw_attrs, line_num, attrs_base_column
+            )
             _collect_unknown_attributes(
                 attrs,
                 NODE_ALLOWED_ATTRIBUTES,
@@ -219,6 +263,7 @@ def parse_dsl(source_code: str) -> Graph:
                     line_num,
                     f"Nieznany kształt '{shape}'. Dozwolone: {', '.join(sorted(ALLOWED_SHAPES))}",
                     code="E004",
+                    column=attr_columns.get("shape", line_column),
                 )
 
             label = attrs.get("label", node_id)
@@ -227,12 +272,15 @@ def parse_dsl(source_code: str) -> Graph:
                     line_num,
                     f"Węzeł '{node_id}' został już zadeklarowany.",
                     code="E005",
+                    column=indent + node_match.start(1) + 1,
                 )
 
             declared_node_ids.add(node_id)
             graph.add_node(Node(id=node_id, label=label, shape=shape))
         except DSLSyntaxError as exc:
-            errors.append(ParseError(exc.line_num, exc.code, exc.message))
+            errors.append(
+                ParseError(exc.line_num, exc.column, exc.code, exc.message)
+            )
 
     if errors:
         raise DSLSyntaxErrors(errors)

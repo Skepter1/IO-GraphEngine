@@ -83,10 +83,12 @@ Odpowiedź `200` może zawierać pole `warnings` z listą ostrzeżeń. Przykład
 {
   "error": "Nieznany kształt 'triangle'. Dozwolone: circle, diamond, rect.",
   "line": 1,
+  "column": 4,
   "code": "E004",
   "errors": [
     {
       "line": 1,
+      "column": 4,
       "code": "E004",
       "message": "Nieznany kształt 'triangle'. Dozwolone: circle, diamond, rect."
     }

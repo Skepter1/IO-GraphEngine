@@ -192,6 +192,31 @@ def test_parse_dsl_error_codes(bad_code, expected_code):
     assert exc_info.value.errors[0].code == expected_code
 
 
+@pytest.mark.parametrize(
+    "bad_code, expected_line, expected_column, expected_code",
+    [
+        ("a [shape=triangle]", 1, 4, "E004"),
+        ("    a [shape=triangle]", 1, 8, "E004"),
+        ("a -> -> b", 1, 1, "E001"),
+        ("a b", 1, 1, "E002"),
+        ("a [label=bez spacji]", 1, 4, "E003"),
+        ("a -> b [label=bez spacji]", 1, 9, "E003"),
+        ("a -> b\n  c [label=bez spacji]", 2, 6, "E003"),
+        ('a [label="X"]\na [label="Y"]', 2, 1, "E005"),
+    ],
+)
+def test_parse_dsl_error_positions(
+    bad_code, expected_line, expected_column, expected_code
+):
+    with pytest.raises(DSLSyntaxErrors) as exc_info:
+        parse_dsl(bad_code)
+
+    error = exc_info.value.errors[0]
+    assert error.line == expected_line
+    assert error.column == expected_column
+    assert error.code == expected_code
+
+
 def test_parse_collects_multiple_errors():
     code = "a [shape=triangle]\nb [shape=hexagon]\nc [shape=square]"
 
@@ -200,6 +225,7 @@ def test_parse_collects_multiple_errors():
 
     errors = exc_info.value.errors
     assert [error.line for error in errors] == [1, 2, 3]
+    assert [error.column for error in errors] == [4, 4, 4]
     assert all("Nieznany kształt" in error.message for error in errors)
 
 
@@ -211,6 +237,7 @@ def test_parse_multiple_errors_preserves_first_error_compatibility():
 
     assert isinstance(exc_info.value, DSLSyntaxError)
     assert exc_info.value.line_num == 1
+    assert exc_info.value.column == 4
     assert "triangle" in exc_info.value.message
 
 

@@ -78,3 +78,23 @@ def test_api_render_returns_warnings():
             "message": "Nieznany atrybut 'color' w węźle 'a'.",
         }
     ]
+
+
+def test_api_render_returns_error_positions():
+    client = app.test_client()
+
+    response = client.post(
+        "/api/render",
+        json={"code": "a [shape=triangle]\nb [shape=hexagon]"},
+    )
+
+    assert response.status_code == 422
+    body = response.get_json()
+    assert body["column"] == 4
+    assert [
+        (error["line"], error["column"], error["code"])
+        for error in body["errors"]
+    ] == [
+        (1, 4, "E004"),
+        (2, 4, "E004"),
+    ]

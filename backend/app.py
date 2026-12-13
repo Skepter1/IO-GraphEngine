@@ -31,6 +31,7 @@ def render_graph():
         else:
             error_items = [{
                 "line": exc.line_num,
+                "column": exc.column,
                 "code": exc.code,
                 "message": exc.message,
             }]
@@ -38,6 +39,7 @@ def render_graph():
         return jsonify({
             "error": exc.message,
             "line": exc.line_num,
+            "column": exc.column,
             "code": exc.code,
             "errors": error_items,
         }), 422

@@ -2,7 +2,7 @@
 
 ## 1. Zakres
 
-Parser sprawdza poprawność składniową kodu DSL. Walidator sprawdza poprawność semantyczną gotowego grafu: relacje między węzłami, limity oraz niespójności, których parser nie wykrywa.
+Parser sprawdza poprawność składniową kodu DSL: komentarze, atrybuty, kształty, duplikaty deklaracji i ostrzeżenie `W001` dla nieznanych atrybutów. Walidator sprawdza poprawność semantyczną gotowego grafu: relacje między węzłami, limity oraz niespójności, których parser nie wykrywa.
 
 Walidator nie powtarza walidacji kształtów ani składni atrybutów.
 
@@ -21,8 +21,6 @@ Kody błędów są nazwami reguł, np. `SELF_LOOP`. Komunikat zawsze pozostaje o
 |---|---|---|---|
 | `SELF_LOOP` | Węzeł wskazuje sam na siebie | `A -> A` | `warning` |
 | `CYCLE` | Graf zawiera cykl | `A -> B -> A` | `warning` |
-| `UNKNOWN_ATTRIBUTE` | Węzeł lub krawędź ma nieobsługiwany atrybut | `A [color=red]` | `warning` |
-| `IMPLICIT_NODE` | Krawędź wskazuje węzeł utworzony automatycznie | `A -> B` bez deklaracji `B` | `warning` |
 | `NODE_LIMIT` | Przekroczono limit liczby węzłów | powyżej 500 węzłów | `error` |
 | `LABEL_TOO_LONG` | Przekroczono limit długości etykiety | etykieta powyżej 200 znaków | `warning` |
 | `EMPTY_GRAPH` | Graf nie zawiera żadnych elementów | pusty kod wejściowy | `warning` |
@@ -31,6 +29,7 @@ Kody błędów są nazwami reguł, np. `SELF_LOOP`. Komunikat zawsze pozostaje o
 
 | Kod | Opis | Powód odłożenia |
 |---|---|---|
+| `IMPLICIT_NODE` | Krawędź wskazuje węzeł utworzony automatycznie | parser nie śledzi jawnych deklaracji |
 | `SUBGRAPH_CONFLICT` | Węzeł należy do dwóch wykluczających się subgraphów | brak modelu `Subgraph` |
 | `DUPLICATE_NODE` | Węzeł zadeklarowano więcej niż raz | brak śledzenia deklaracji w parserze |
 | `DUPLICATE_EDGE` | Krawędź zadeklarowano więcej niż raz | brak śledzenia duplikatów |
@@ -45,8 +44,6 @@ Poza zakresem pozostają również reguły dotyczące stylów, typów krawędzi 
 | `A -> B` | `valid: true`, brak ostrzeżeń |
 | `A -> A` | `valid: true`, `warning SELF_LOOP` |
 | `A -> B` + `B -> A` | `valid: true`, `warning CYCLE`, `has_cycle: true` |
-| `A [color=red]` | `valid: true`, `warning UNKNOWN_ATTRIBUTE` |
-| `A -> B` bez deklaracji `B` | `valid: true`, `warning IMPLICIT_NODE` |
 | 501 węzłów | `valid: false`, `error NODE_LIMIT` |
 | pusty kod | `valid: true`, `warning EMPTY_GRAPH` |
 
@@ -60,14 +57,13 @@ Poza zakresem pozostają również reguły dotyczące stylów, typów krawędzi 
 ## 7. Wymagania dla parsera i modelu
 
 * `Node` i `Edge` powinny przechowywać numer linii lub parser powinien przekazywać mapę źródłową. Bez tego walidator nie wskaże miejsca problemu.
-* Parser powinien zapisywać identyfikatory jawnie zadeklarowanych węzłów. Jest to potrzebne do reguły `IMPLICIT_NODE`.
-* Nieznane atrybuty muszą być dostępne dla walidatora. Obecnie parser je pomija.
+* Parser powinien zapisywać identyfikatory jawnie zadeklarowanych węzłów. Jest to potrzebne do przyszłej reguły `IMPLICIT_NODE`.
 * Reguły subgraphów można wdrożyć dopiero po dodaniu modelu `Subgraph`.
 
 ## 8. Interfejs modułu
 
 ```python
-def validate(graph: Graph, source: str | None = None) -> ValidationResult:
+def validate(graph: Graph) -> ValidationResult:
     ...
 ```
 

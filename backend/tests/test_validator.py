@@ -95,4 +95,49 @@ def test_long_edge_label_warns():
     assert "krawędzi" in result.warnings[0].message
 
 
+def test_multiple_self_loops_are_reported_in_order():
+    graph = Graph()
+    graph.add_edge(Edge("B", "B"))
+    graph.add_edge(Edge("A", "A"))
+
+    result = validate(graph)
+
+    assert [warning.code for warning in result.warnings] == [
+        "SELF_LOOP",
+        "SELF_LOOP",
+    ]
+    assert [warning.node_id for warning in result.warnings] == ["A", "B"]
+
+
+def test_node_label_at_limit_has_no_warning():
+    graph = Graph()
+    graph.add_node(Node(id="A", label="x" * MAX_LABEL_LENGTH))
+
+    result = validate(graph)
+
+    assert result.valid is True
+    assert result.warnings == []
+
+
+def test_edge_label_at_limit_has_no_warning():
+    graph = Graph()
+    graph.add_edge(Edge("A", "B", label="y" * MAX_LABEL_LENGTH))
+
+    result = validate(graph)
+
+    assert result.valid is True
+    assert result.warnings == []
+
+
+def test_node_limit_error_does_not_hide_warnings():
+    graph = _graph_with_nodes(MAX_NODES + 1)
+    graph.nodes["N0"].label = "x" * (MAX_LABEL_LENGTH + 1)
+
+    result = validate(graph)
+
+    assert result.valid is False
+    assert [error.code for error in result.errors] == ["NODE_LIMIT"]
+    assert [warning.code for warning in result.warnings] == ["LABEL_TOO_LONG"]
+
+
 

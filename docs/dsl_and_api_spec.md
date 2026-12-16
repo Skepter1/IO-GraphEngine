@@ -8,6 +8,16 @@
   * `label` (opcjonalny, domyślnie równy `id`): dowolny tekst w cudzysłowie. Wartość w cudzysłowie może zawierać przecinki, escapowane cudzysłowy oraz `->`, np. `label="Start, etap 1"`, `label="say \"hi\""` i `label="x->y"`.
 * **Deklaracja krawędzi:** `id_zrodla -> id_celu [label="Etykieta"]`
   * Jeśli węzeł źródłowy lub docelowy nie był wcześniej zadeklarowany, parser tworzy go automatycznie z domyślnym kształtem `rect`.
+* **Grupa (`group`):**
+  ```text
+  group backend [label="Backend"] {
+      api
+      parser
+  }
+  ```
+  * `label` jest opcjonalny, domyślnie równy `id` grupy.
+  * W środku bloku każda linia to ID węzła należącego do grupy.
+  * Grupy nie mogą być zagnieżdżane; zagnieżdżenie daje `E006`.
 
 ### Przykład kodu wejściowego (DSL)
 ```text
@@ -60,7 +70,9 @@ proc -> end
         {"x": 160.0, "y": 180.0}
       ]
     }
-  ]
+  ],
+  "subgraphs": [],
+  "warnings": []
 }
 ```
 

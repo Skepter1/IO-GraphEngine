@@ -98,3 +98,24 @@ def test_api_render_returns_error_positions():
         (1, 4, "E004"),
         (2, 4, "E004"),
     ]
+
+
+def test_api_render_returns_subgraphs():
+    client = app.test_client()
+
+    response = client.post(
+        "/api/render",
+        json={
+            "code": 'group backend [label="Backend"] {\napi\nparser\n}'
+        },
+    )
+
+    assert response.status_code == 200
+    body = response.get_json()
+    assert body["subgraphs"] == [
+        {
+            "id": "backend",
+            "label": "Backend",
+            "node_ids": ["api", "parser"],
+        }
+    ]

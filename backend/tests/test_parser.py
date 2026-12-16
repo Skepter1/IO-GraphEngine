@@ -372,3 +372,164 @@ def test_parse_invalid_edge_still_returns_e001():
         parse_dsl("a -> -> b")
 
     assert exc_info.value.errors[0].code == "E001"
+
+
+def test_parse_group_with_members():
+    code = """group backend [label="Backend"] {
+        api
+        parser
+    }"""
+
+    graph = parse_dsl(code)
+
+    assert list(graph.subgraphs) == ["backend"]
+    subgraph = graph.subgraphs["backend"]
+    assert subgraph.label == "Backend"
+    assert subgraph.node_ids == ["api", "parser"]
+    assert graph.to_dict()["subgraphs"] == [
+        {
+            "id": "backend",
+            "label": "Backend",
+            "node_ids": ["api", "parser"],
+        }
+    ]
+
+
+def test_parse_group_default_label_is_id():
+    graph = parse_dsl("group backend {\napi\n}")
+
+    assert graph.subgraphs["backend"].label == "backend"
+
+
+def test_parse_group_before_node_declarations():
+    code = """group backend {
+        api
+    }
+    api [shape=circle, label="API"]"""
+
+    graph = parse_dsl(code)
+
+    assert graph.subgraphs["backend"].node_ids == ["api"]
+    assert graph.nodes["api"].shape == "circle"
+    assert graph.nodes["api"].label == "API"
+
+
+def test_parse_group_with_empty_members():
+    graph = parse_dsl("group backend {\n}")
+
+    assert graph.subgraphs["backend"].node_ids == []
+
+
+def test_parse_multiple_groups():
+    code = """group backend {
+        api
+    }
+    group frontend {
+        editor
+    }"""
+
+    graph = parse_dsl(code)
+
+    assert list(graph.subgraphs) == ["backend", "frontend"]
+    assert graph.subgraphs["backend"].node_ids == ["api"]
+    assert graph.subgraphs["frontend"].node_ids == ["editor"]
+
+
+def test_parse_group_warns_about_unknown_attribute():
+    code = """group backend [color=red] {
+        api
+    }"""
+
+    graph = parse_dsl(code)
+
+    assert graph.warnings == [
+        {
+            "line": 1,
+            "code": "W001",
+            "message": "Nieznany atrybut 'color' w grupy 'backend'.",
+        }
+    ]
+
+
+def test_parse_group_rejects_duplicate_group_id():
+    code = """group backend {
+        api
+    }
+    group backend {
+        parser
+    }"""
+
+    with pytest.raises(DSLSyntaxErrors) as exc_info:
+        parse_dsl(code)
+
+    error = exc_info.value.errors[0]
+    assert error.code == "E007"
+    assert error.line == 4
+
+
+def test_parse_group_rejects_unclosed_group():
+    code = """group backend {
+        api"""
+
+    with pytest.raises(DSLSyntaxErrors) as exc_info:
+        parse_dsl(code)
+
+    error = exc_info.value.errors[0]
+    assert error.code == "E006"
+    assert error.line == 1
+    assert "nie została zamknięta" in error.message
+
+
+def test_parse_group_rejects_stray_closing_brace():
+    with pytest.raises(DSLSyntaxErrors) as exc_info:
+        parse_dsl("}")
+
+    assert exc_info.value.errors[0].code == "E006"
+
+
+def test_parse_group_rejects_nested_group():
+    code = """group outer {
+        group inner {
+            api
+        }
+    }"""
+
+    with pytest.raises(DSLSyntaxErrors) as exc_info:
+        parse_dsl(code)
+
+    error = exc_info.value.errors[0]
+    assert error.code == "E006"
+    assert error.line == 2
+
+
+def test_parse_group_rejects_duplicate_member():
+    code = """group backend {
+        api
+        api
+    }"""
+
+    with pytest.raises(DSLSyntaxErrors) as exc_info:
+        parse_dsl(code)
+
+    error = exc_info.value.errors[0]
+    assert error.code == "E006"
+    assert error.line == 3
+
+
+def test_parse_group_rejects_non_member_line():
+    code = """group backend {
+        api -> parser
+    }"""
+
+    with pytest.raises(DSLSyntaxErrors) as exc_info:
+        parse_dsl(code)
+
+    error = exc_info.value.errors[0]
+    assert error.code == "E006"
+    assert error.line == 2
+
+
+def test_parse_node_named_group_still_works():
+    graph = parse_dsl("group [shape=circle]")
+
+    assert graph.nodes["group"].shape == "circle"

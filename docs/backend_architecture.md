@@ -13,7 +13,8 @@ Warstwa backendowa odpowiada za przyjęcie kodu źródłowego w języku DSL, wal
 ## 2. Opis struktur danych (`backend/models.py`)
 * **`Node`:** Reprezentuje pojedynczy blok diagramu (`id`, `label`, `shape` z dziedziny `{rect, circle, diamond}`). Przechowuje również pola geometryczne (`x`, `y`, `width`, `height`, `layer`) wypełniane przez silnik układu warstwowego.
 * **`Edge`:** Reprezentuje skierowane połączenie między węzłami (`source`, `target`, `label`) oraz listę punktów załamania `points` wyznaczaną przez moduł trasowania krawędzi.
-* **`Graph`:** Główny kontener danych. Utrzymuje słownik `nodes`, listę `edges` oraz strukturę `adjacency_list` o złożoności pamięciowej $O(V + E)$. Metoda `has_cycle()` działa w czasie liniowym $O(V + E)$.
+* **`Subgraph`:** Reprezentuje grupę węzłów (`id`, `label`, `node_ids`) używaną do wizualnego grupowania elementów schematu.
+* **`Graph`:** Główny kontener danych. Utrzymuje słownik `nodes`, listę `edges`, słownik `subgraphs` oraz strukturę `adjacency_list` o złożoności pamięciowej $O(V + E)$. Metoda `has_cycle()` działa w czasie liniowym $O(V + E)$.
 
 ## 3. Obsługa błędów (`DSLSyntaxError`)
 Parser śledzi numer aktualnie przetwarzanej linii. W przypadku wykrycia nieznanego kształtu lub błędnej składni atrybutów przerywa parsowanie i zgłasza wyjątek `DSLSyntaxError(line_num, message)`, który warstwa API mapuje na kod HTTP `422 Unprocessable Entity`.

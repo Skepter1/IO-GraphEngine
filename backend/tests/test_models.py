@@ -5,7 +5,7 @@ import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from models import ALLOWED_SHAPES, Edge, Graph, ModelValidationError, Node
+from models import ALLOWED_SHAPES, Edge, Graph, ModelValidationError, Node, Subgraph
 
 
 def test_node_defaults():
@@ -179,3 +179,66 @@ def test_graph_detects_cycle_in_one_component():
     graph.add_edge(Edge("E", "D"))
 
     assert graph.has_cycle() is True
+
+
+def test_subgraph_valid_and_to_dict():
+    subgraph = Subgraph(
+        id="backend",
+        label="Backend",
+        node_ids=["api", "parser"],
+    )
+
+    assert subgraph.to_dict() == {
+        "id": "backend",
+        "label": "Backend",
+        "node_ids": ["api", "parser"],
+    }
+
+
+def test_subgraph_allows_empty_label():
+    subgraph = Subgraph(id="backend", node_ids=["api"])
+
+    assert subgraph.label == ""
+
+
+@pytest.mark.parametrize("subgraph_id", ["", "   ", "back end"])
+def test_subgraph_rejects_invalid_id(subgraph_id):
+    with pytest.raises(ModelValidationError, match="Subgraph.id"):
+        Subgraph(id=subgraph_id)
+
+
+def test_subgraph_rejects_non_string_label():
+    with pytest.raises(ModelValidationError, match="Subgraph.label"):
+        Subgraph(id="backend", label=123)
+
+
+def test_subgraph_rejects_non_list_node_ids():
+    with pytest.raises(ModelValidationError, match="musi być listą"):
+        Subgraph(id="backend", node_ids=("api", "parser"))
+
+
+def test_subgraph_rejects_invalid_node_id():
+    with pytest.raises(ModelValidationError, match="Subgraph.node_ids"):
+        Subgraph(id="backend", node_ids=["api", ""])
+
+
+def test_subgraph_rejects_duplicate_node_ids():
+    with pytest.raises(ModelValidationError, match="duplikat"):
+        Subgraph(id="backend", node_ids=["api", "api"])
+
+
+def test_graph_add_subgraph_and_serialize():
+    graph = Graph()
+    graph.add_subgraph(Subgraph(id="backend", label="Backend", node_ids=["api"]))
+
+    assert graph.subgraphs["backend"].node_ids == ["api"]
+    assert graph.to_dict()["subgraphs"] == [
+        {"id": "backend", "label": "Backend", "node_ids": ["api"]}
+    ]
+
+
+def test_graph_rejects_non_subgraph():
+    graph = Graph()
+
+    with pytest.raises(ModelValidationError, match="obiekt Subgraph"):
+        graph.add_subgraph("backend")

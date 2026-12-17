@@ -81,11 +81,42 @@ class Edge:
 
 
 @dataclass
+class Subgraph:
+    id: str
+    label: str = ""
+    node_ids: List[str] = field(default_factory=list)
+
+    def __post_init__(self) -> None:
+        _validate_id(self.id, "Subgraph.id")
+        _validate_text(self.label, "Subgraph.label", allow_empty=True)
+
+        if not isinstance(self.node_ids, list):
+            raise ModelValidationError("Subgraph.node_ids musi być listą.")
+
+        unique_node_ids: set[str] = set()
+        for node_id in self.node_ids:
+            _validate_id(node_id, "Subgraph.node_ids")
+            if node_id in unique_node_ids:
+                raise ModelValidationError(
+                    f"Subgraph.node_ids zawiera duplikat '{node_id}'."
+                )
+            unique_node_ids.add(node_id)
+
+    def to_dict(self) -> dict:
+        return {
+            "id": self.id,
+            "label": self.label,
+            "node_ids": list(self.node_ids),
+        }
+
+
+@dataclass
 class Graph:
     nodes: Dict[str, Node] = field(default_factory=dict)
     edges: List[Edge] = field(default_factory=list)
     adjacency_list: Dict[str, List[str]] = field(default_factory=dict)
     warnings: List[dict] = field(default_factory=list, repr=False, compare=False)
+    subgraphs: Dict[str, Subgraph] = field(default_factory=dict)
     _edge_keys: Set[Tuple[str, str, str]] = field(
         default_factory=set, init=False, repr=False, compare=False
     )
@@ -120,6 +151,13 @@ class Graph:
         self._edge_keys.add(edge_key)
         self.adjacency_list[edge.source].append(edge.target)
         return True
+
+    def add_subgraph(self, subgraph: Subgraph) -> None:
+        if not isinstance(subgraph, Subgraph):
+            raise ModelValidationError(
+                "Do grafu można dodać tylko obiekt Subgraph."
+            )
+        self.subgraphs[subgraph.id] = subgraph
 
     def has_cycle(self) -> bool:
         """Wykrywanie cykli w grafie skierowanym (iteracyjny DFS)."""
@@ -157,5 +195,6 @@ class Graph:
             "has_cycle": self.has_cycle(),
             "nodes": [node.to_dict() for node in self.nodes.values()],
             "edges": [edge.to_dict() for edge in self.edges],
+            "subgraphs": [subgraph.to_dict() for subgraph in self.subgraphs.values()],
             "warnings": self.warnings,
         }

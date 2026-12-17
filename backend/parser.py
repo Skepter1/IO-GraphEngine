@@ -1,7 +1,14 @@
 import re
 from dataclasses import dataclass
 from typing import Dict
-from models import ALLOWED_SHAPES, Edge, Graph, Node
+from models import (
+    ALLOWED_SHAPES,
+    Edge,
+    Graph,
+    ModelValidationError,
+    Node,
+    Subgraph,
+)
 
 
 class DSLSyntaxError(Exception):
@@ -45,9 +52,12 @@ class DSLSyntaxErrors(DSLSyntaxError):
 NODE_PATTERN = re.compile(r"^([a-zA-Z0-9_]+)\s*(?:\[(.*)\])?$")
 EDGE_PATTERN = re.compile(r"^([a-zA-Z0-9_]+)\s*->\s*([a-zA-Z0-9_]+)\s*(?:\[(.*)\])?$")
 ATTR_PATTERN = re.compile(r'([a-zA-Z_]+)\s*=\s*(?:"((?:[^"\\]|\\.)*)"|([a-zA-Z0-9_]+))')
+GROUP_START_PATTERN = re.compile(r"^group\s+([a-zA-Z0-9_]+)\s*(?:\[(.*)\])?\s*\{$")
+NODE_ID_PATTERN = re.compile(r"^[a-zA-Z0-9_]+$")
 
 NODE_ALLOWED_ATTRIBUTES = {"shape", "label"}
 EDGE_ALLOWED_ATTRIBUTES = {"label"}
+GROUP_ALLOWED_ATTRIBUTES = {"label"}
 
 
 def _collect_unknown_attributes(
@@ -227,6 +237,10 @@ def parse_dsl(source_code: str) -> Graph:
     declared_node_ids: set[str] = set()
     errors: list[ParseError] = []
 
+    current_group: Subgraph | None = None
+    group_start_line = 0
+    group_start_column = 1
+
     for line_num, raw_line in enumerate(source_code.splitlines(), start=1):
         try:
             line = _strip_inline_comment(raw_line).strip()
@@ -235,6 +249,83 @@ def parse_dsl(source_code: str) -> Graph:
 
             indent = len(raw_line) - len(raw_line.lstrip())
             line_column = indent + 1
+
+            if current_group is not None:
+                if line == "}":
+                    group = current_group
+                    current_group = None
+
+                    if group.id in graph.subgraphs:
+                        raise DSLSyntaxError(
+                            group_start_line,
+                            f"Grupa '{group.id}' została już zadeklarowana.",
+                            code="E007",
+                            column=group_start_column,
+                        )
+
+                    try:
+                        graph.add_subgraph(group)
+                    except ModelValidationError as exc:
+                        raise DSLSyntaxError(
+                            group_start_line,
+                            str(exc),
+                            code="E006",
+                            column=group_start_column,
+                        )
+                    continue
+
+                if not NODE_ID_PATTERN.fullmatch(line):
+                    raise DSLSyntaxError(
+                        line_num,
+                        f"Niepoprawny element grupy '{current_group.id}': '{line}'",
+                        code="E006",
+                        column=line_column,
+                    )
+
+                if line in current_group.node_ids:
+                    raise DSLSyntaxError(
+                        line_num,
+                        f"Węzeł '{line}' został już dodany do grupy '{current_group.id}'.",
+                        code="E006",
+                        column=line_column,
+                    )
+
+                current_group.node_ids.append(line)
+                continue
+
+            if line == "}":
+                raise DSLSyntaxError(
+                    line_num,
+                    "Zamknięcie grupy bez rozpoczętego bloku 'group'.",
+                    code="E006",
+                    column=line_column,
+                )
+
+            group_match = GROUP_START_PATTERN.fullmatch(line)
+            if group_match:
+                group_id, raw_attrs = group_match.groups()
+                attrs_start = group_match.start(2)
+                attrs_base_column = (
+                    indent + attrs_start + 1 if attrs_start >= 0 else line_column
+                )
+                attrs, _ = _parse_attributes(
+                    raw_attrs, line_num, attrs_base_column
+                )
+                _collect_unknown_attributes(
+                    attrs,
+                    GROUP_ALLOWED_ATTRIBUTES,
+                    line_num,
+                    f"grupy '{group_id}'",
+                    graph,
+                )
+
+                current_group = Subgraph(
+                    id=group_id,
+                    label=attrs.get("label", group_id),
+                )
+                group_start_line = line_num
+                group_start_column = indent + group_match.start(1) + 1
+                continue
 
             edge_match = EDGE_PATTERN.fullmatch(line)
             if edge_match:
@@ -315,6 +406,16 @@ def parse_dsl(source_code: str) -> Graph:
             errors.append(
                 ParseError(exc.line_num, exc.column, exc.code, exc.message)
             )
+
+    if current_group is not None:
+        errors.append(
+            ParseError(
+                group_start_line,
+                group_start_column,
+                "E006",
+                f"Grupa '{current_group.id}' nie została zamknięta.",
+            )
+        )
 
     if errors:
         raise DSLSyntaxErrors(errors)

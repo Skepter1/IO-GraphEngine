@@ -5,6 +5,7 @@ import { LayoutClientError, renderDiagram } from "./api/layoutClient";
 import DiagramCanvas from "./components/DiagramCanvas";
 import ExamplesGrid from "./components/ExamplesGrid";
 import SyntaxErrorBanner from "./components/SyntaxErrorBanner";
+import WarningsBanner from "./components/WarningsBanner";
 import CodeEditor from "./components/CodeEditor";
 
 const EDITOR_LINE_HEIGHT_PX = 22;
@@ -70,21 +71,32 @@ export default function App() {
     window.scrollTo({ top: 0, behavior: "smooth" });
   }
 
-  function handleJumpToLine(line: number) {
+  function handleJumpToLine(line: number, column?: number) {
     const textarea = textareaRef.current;
     if (!textarea) return;
 
     const lines = source.split("\n");
     const targetIndex = Math.max(0, Math.min(line - 1, lines.length - 1));
+    const targetLineText = lines[targetIndex];
 
     let startOffset = 0;
     for (let i = 0; i < targetIndex; i++) {
       startOffset += lines[i].length + 1;
     }
-    const endOffset = startOffset + lines[targetIndex].length;
 
     textarea.focus();
-    textarea.setSelectionRange(startOffset, endOffset);
+
+    if (column !== undefined && Number.isFinite(column) && column >= 1) {
+      const colOffset = Math.min(
+        Math.floor(column) - 1,
+        targetLineText.length
+      );
+      const cursorPos = startOffset + colOffset;
+      textarea.setSelectionRange(cursorPos, cursorPos);
+    } else {
+      const endOffset = startOffset + targetLineText.length;
+      textarea.setSelectionRange(startOffset, endOffset);
+    }
 
     const targetScrollTop = Math.max(
       0,
@@ -94,6 +106,21 @@ export default function App() {
     );
     textarea.scrollTop = targetScrollTop;
   }
+
+  const errorLines: number[] = error
+    ? error.errors.length > 0
+      ? error.errors
+          .map((item) => item.line)
+          .filter((line): line is number => line !== undefined)
+      : error.line !== undefined
+        ? [error.line]
+        : []
+    : [];
+
+  const warnings = diagram?.warnings ?? [];
+  const warningLines: number[] = warnings
+    .map((warning) => warning.line)
+    .filter((line): line is number => line !== undefined);
 
   return (
     <div className="mainContainer">
@@ -124,13 +151,15 @@ export default function App() {
       </nav>
 
       <SyntaxErrorBanner error={error} onJumpToLine={handleJumpToLine} />
+      <WarningsBanner warnings={warnings} onJumpToLine={handleJumpToLine} />
 
       <div className="panelsRow">
         <div className="textContainer">
           <CodeEditor
             value={source}
             onChange={handleSourceChange}
-            errorLine={error?.line}
+            errorLines={errorLines}
+            warningLines={warningLines}
             disabled={isLoading}
             textareaRef={textareaRef}
           />

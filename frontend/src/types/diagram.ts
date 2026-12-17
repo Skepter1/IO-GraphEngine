@@ -37,9 +37,28 @@ export interface GraphLayoutResponse {
   has_cycle: boolean;
   nodes: DiagramNode[];
   edges: DiagramEdge[];
+  warnings?: DiagramWarning[];
+}
+
+export interface DiagramWarning {
+  code: string;
+  message: string;
+  line?: number;
+  node_id?: string | null;
+}
+
+export interface ApiValidationErrorItem {
+  code?: string;
+  message: string;
+  line?: number;
+  column?: number;
+  node_id?: string | null;
 }
 
 export interface ApiErrorResponse {
   error: string;
   line?: number;
+  column?: number;
+  code?: string;
+  errors?: ApiValidationErrorItem[];
 }

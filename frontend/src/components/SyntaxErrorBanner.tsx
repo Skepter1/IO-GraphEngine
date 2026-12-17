@@ -1,8 +1,9 @@
 import type { LayoutClientError, LayoutErrorKind } from "../api/layoutClient";
+import type { ApiValidationErrorItem } from "../types/diagram";
 
 interface SyntaxErrorBannerProps {
   error: LayoutClientError | null;
-  onJumpToLine?: (line: number) => void;
+  onJumpToLine?: (line: number, column?: number) => void;
 }
 
 const ERROR_CONFIG: Record<
@@ -32,65 +33,152 @@ const DEFAULT_ERROR_CONFIG = {
   modifier: "error-banner--default",
 };
 
-function getErrorPresentation(kind?: LayoutErrorKind) {
-  return kind ? ERROR_CONFIG[kind] : DEFAULT_ERROR_CONFIG;
+const HINT_BY_CODE: Record<string, string> = {
+  E001: 'Poprawny zapis połączenia to: A -> B lub A -> B [label="opis"]. Identyfikatory węzłów mogą zawierać tylko litery, cyfry i znak "_".',
+  E002: 'Każda linia powinna być definicją węzła (np. A [shape=rect, label="Start"]), połączeniem (A -> B) albo komentarzem rozpoczynającym się od "#".',
+  E003: 'Atrybuty zapisuj jako klucz=wartość i oddzielaj przecinkami. Dla tekstu ze spacjami lub przecinkami użyj cudzysłowu (np. label="Start, krok 1"), a cudzysłów w środku poprzedź ukośnikiem (\\").',
+  E004: "Dozwolone kształty węzłów to: rect, circle oraz diamond (np. A [shape=diamond]).",
+  E005: "Każdy identyfikator węzła można zadeklarować tylko raz. Usuń duplikat albo zmień nazwę węzła (do połączeń użyj istniejącego ID w A -> B).",
+  NODE_LIMIT:
+    "Zmniejsz liczbę węzłów w schemacie do maksymalnie 500 lub podziel diagram na mniejsze części.",
+  EMPTY_INPUT:
+    "Wpisz kod schematu w edytorze lub kliknij jeden z gotowych przykładów poniżej.",
+};
+
+function getErrorPresentation(
+  error: LayoutClientError,
+  items: ApiValidationErrorItem[]
+) {
+  if (
+    error.isSyntaxError &&
+    items.length > 0 &&
+    items.every((item) => item.code === "NODE_LIMIT")
+  ) {
+    return {
+      label: "Walidacja grafu",
+      modifier: "error-banner--validation",
+    };
+  }
+
+  return error.kind ? ERROR_CONFIG[error.kind] : DEFAULT_ERROR_CONFIG;
 }
 
-function getSyntaxHint(error: LayoutClientError): string | null {
-  if (!error.isSyntaxError) {
+function getHintForItem(
+  item: ApiValidationErrorItem,
+  isSyntaxError: boolean
+): string | null {
+  if (!isSyntaxError) {
     return null;
   }
 
-  const msg = error.message.toLowerCase();
+  if (item.code && HINT_BY_CODE[item.code]) {
+    return HINT_BY_CODE[item.code];
+  }
+
+  const msg = item.message.toLowerCase();
 
   if (msg.includes("kształt")) {
-    return 'Dozwolone kształty węzłów to: rect, circle oraz diamond (np. A [shape=diamond]).';
+    return HINT_BY_CODE.E004;
   }
   if (msg.includes("połączenia")) {
-    return 'Poprawny zapis krawędzi to: A -> B lub A -> B [label="opis"].';
+    return HINT_BY_CODE.E001;
   }
   if (msg.includes("atrybut")) {
-    return 'Atrybuty zapisuj w nawiasach kwadratowych jako klucz="wartość", bez przecinków wewnątrz etykiety.';
+    return HINT_BY_CODE.E003;
+  }
+  if (msg.includes("już zadeklarowany")) {
+    return HINT_BY_CODE.E005;
+  }
+  if (msg.includes("nierozpoznana instrukcja")) {
+    return HINT_BY_CODE.E002;
   }
   if (msg.includes("pusty")) {
-    return "Wpisz kod schematu w edytorze lub kliknij jeden z gotowych przykładów poniżej.";
+    return HINT_BY_CODE.EMPTY_INPUT;
   }
 
   return "Sprawdź składnię w podświetlonej linii (definicja węzła lub połączenie A -> B).";
 }
 
-export default function SyntaxErrorBanner({ error, onJumpToLine}: SyntaxErrorBannerProps) {
+function formatLocation(line: number, column?: number): string {
+  return column !== undefined
+    ? `Linia ${line}, kol. ${column}`
+    : `Linia ${line}`;
+}
+
+export default function SyntaxErrorBanner({
+  error,
+  onJumpToLine,
+}: SyntaxErrorBannerProps) {
   if (!error) {
     return null;
   }
 
-  const presentation = getErrorPresentation(error.kind);
-  const hint = getSyntaxHint(error);
-  const errorLine = error.line;
+  const items: ApiValidationErrorItem[] =
+    error.errors.length > 0
+      ? error.errors
+      : [
+          {
+            message: error.message,
+            line: error.line,
+            column: error.column,
+            code: error.code,
+          },
+        ];
+
+  const presentation = getErrorPresentation(error, items);
+  const hasMultipleErrors = items.length > 1;
 
   return (
     <div className={`errorBanner ${presentation.modifier}`} role="alert">
       <div className="errorBannerHeader">
         <span className="errorBannerBadge">{presentation.label}</span>
-
-        {errorLine !== undefined &&
-          (onJumpToLine ? (
-            <button
-              type="button"
-              className="errorLineBtn"
-              onClick={() => onJumpToLine(errorLine)}
-              title="Przejdź do błędnej linii w edytorze"
-            >
-              Linia {errorLine}
-            </button>
-          ) : (
-            <span className="errorLineTag">Linia {errorLine}</span>
-          ))}
+        {hasMultipleErrors && (
+          <span className="errorCountTag">
+            Znaleziono błędów: {items.length}
+          </span>
+        )}
       </div>
 
-      <p className="errorBannerMessage">{error.message}</p>
+      <ul className="errorList">
+        {items.map((item, idx) => {
+          const itemLine = item.line;
+          const itemColumn = item.column;
+          const hint = getHintForItem(item, error.isSyntaxError);
+          const itemKey = `${item.code ?? "ERR"}-${itemLine ?? "na"}-${itemColumn ?? "na"}-${idx}`;
 
-      {hint && <p className="errorBannerHint">Wskazówka: {hint}</p>}
+          return (
+            <li key={itemKey} className="errorListItem">
+              {(item.code || itemLine !== undefined) && (
+                <div className="errorItemMeta">
+                  {item.code && (
+                    <code className="errorCodeTag">{item.code}</code>
+                  )}
+
+                  {itemLine !== undefined &&
+                    (onJumpToLine ? (
+                      <button
+                        type="button"
+                        className="errorLineBtn"
+                        onClick={() => onJumpToLine(itemLine, itemColumn)}
+                        title="Przejdź do błędnego miejsca w edytorze"
+                      >
+                        {formatLocation(itemLine, itemColumn)}
+                      </button>
+                    ) : (
+                      <span className="errorLineTag">
+                        {formatLocation(itemLine, itemColumn)}
+                      </span>
+                    ))}
+                </div>
+              )}
+
+              <p className="errorBannerMessage">{item.message}</p>
+
+              {hint && <p className="errorBannerHint">Wskazówka: {hint}</p>}
+            </li>
+          );
+        })}
+      </ul>
     </div>
   );
 }

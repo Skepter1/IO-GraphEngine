@@ -518,3 +518,15 @@
   font-size: 0.9rem;
   color: #fef3c7;
 }
+
+.warningsBanner--stale {
+  opacity: 0.78;
+  border-style: dashed;
+}
+
+.warningsStaleTag {
+  font-size: 0.76rem;
+  font-style: italic;
+  color: #fde68a;
+  opacity: 0.9;
+}

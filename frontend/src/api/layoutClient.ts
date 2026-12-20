@@ -1,6 +1,7 @@
 import type {
   ApiErrorResponse,
   ApiValidationErrorItem,
+  DiagramWarning,
   GraphLayoutResponse,
   RenderRequest,
 } from "../types/diagram";
@@ -11,6 +12,10 @@ export interface LayoutErrorOptions {
   column?: number;
   code?: string;
   errors?: ApiValidationErrorItem[];
+}
+
+export interface RenderDiagramOptions {
+  signal?: AbortSignal;
 }
 
 const API_BASE_URL = "http://127.0.0.1:5000";
@@ -49,6 +54,13 @@ export class LayoutClientError extends Error {
   get isSyntaxError(): boolean {
     return this.kind === "syntax";
   }
+}
+
+function isAbortError(err: unknown, signal?: AbortSignal): boolean {
+  return (
+    Boolean(signal?.aborted) ||
+    (err instanceof DOMException && err.name === "AbortError")
+  );
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -124,7 +136,45 @@ function extractValidationErrors(
   ];
 }
 
-export async function renderDiagram(code: string): Promise<GraphLayoutResponse> {
+function extractWarnings(rawWarnings: unknown): DiagramWarning[] {
+  if (!Array.isArray(rawWarnings)) return [];
+
+  const result: DiagramWarning[] = [];
+  for (const raw of rawWarnings) {
+    if (!isRecord(raw)) continue;
+
+    const code = readNonEmptyString(raw.code);
+    const message = readNonEmptyString(raw.message);
+    if (!code || !message) continue;
+
+    const line = readFiniteNumber(raw.line);
+    const nodeId =
+      typeof raw.node_id === "string"
+        ? raw.node_id
+        : raw.node_id === null
+          ? null
+          : undefined;
+
+    result.push({
+      code,
+      message,
+      ...(line !== undefined ? { line } : {}),
+      ...(nodeId !== undefined ? { node_id: nodeId } : {}),
+    });
+  }
+
+  return result;
+}
+
+function isValidGraphLayout(value: unknown): value is GraphLayoutResponse {
+  if (!isRecord(value)) return false;
+  return Array.isArray(value.nodes) && Array.isArray(value.edges);
+}
+
+export async function renderDiagram(
+  code: string,
+  options?: RenderDiagramOptions
+): Promise<GraphLayoutResponse> {
   if (code.trim().length === 0) {
     throw new LayoutClientError(
       "Kod diagramu jest pusty.",
@@ -154,8 +204,13 @@ export async function renderDiagram(code: string): Promise<GraphLayoutResponse> 
         "Content-Type": "application/json",
       },
       body: JSON.stringify(payload),
+      signal: options?.signal,
     });
-  } catch {
+  } catch (err) {
+    if (isAbortError(err, options?.signal)) {
+      throw err;
+    }
+
     throw new LayoutClientError(
       "Nie udało się połączyć z serwerem backendu.",
       "network"
@@ -163,7 +218,15 @@ export async function renderDiagram(code: string): Promise<GraphLayoutResponse> 
   }
 
   if (!response.ok) {
-    const rawJson: unknown = await response.json().catch(() => null);
+    let rawJson: unknown = null;
+    try {
+      rawJson = await response.json();
+    } catch (err) {
+      if (isAbortError(err, options?.signal)) {
+        throw err;
+      }
+    }
+
     const errorBody = isRecord(rawJson)
       ? (rawJson as Partial<ApiErrorResponse>)
       : null;
@@ -178,7 +241,9 @@ export async function renderDiagram(code: string): Promise<GraphLayoutResponse> 
       const firstError = errorItems[0];
 
       const message =
-        firstError?.message ?? rawError ?? "Błąd składni lub walidacji diagramu.";
+        firstError?.message ??
+        rawError ??
+        "Błąd składni lub walidacji diagramu.";
       const line = firstError?.line ?? topLine;
       const column = firstError?.column ?? topColumn;
       const code = firstError?.code ?? topCode;
@@ -226,6 +291,34 @@ export async function renderDiagram(code: string): Promise<GraphLayoutResponse> 
     );
   }
 
-  const graph: GraphLayoutResponse = await response.json();
-  return graph;
+  let graph: unknown;
+  try {
+    graph = await response.json();
+  } catch (err) {
+    if (isAbortError(err, options?.signal)) {
+      throw err;
+    }
+
+    throw new LayoutClientError(
+      "Serwer zwrócił niepoprawną odpowiedź JSON.",
+      "server",
+      response.status
+    );
+  }
+
+  if (!isValidGraphLayout(graph)) {
+    throw new LayoutClientError(
+      "Serwer zwrócił niepełną strukturę diagramu (brak list nodes lub edges).",
+      "server",
+      response.status,
+      undefined,
+      graph
+    );
+  }
+
+  return {
+    ...graph,
+    has_cycle: typeof graph.has_cycle === "boolean" ? graph.has_cycle : false,
+    warnings: extractWarnings(graph.warnings),
+  };
 }

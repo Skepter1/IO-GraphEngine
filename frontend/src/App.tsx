@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import "./App.css";
 import type { GraphLayoutResponse } from "./types/diagram";
 import { LayoutClientError, renderDiagram } from "./api/layoutClient";
@@ -9,35 +9,88 @@ import WarningsBanner from "./components/WarningsBanner";
 import CodeEditor from "./components/CodeEditor";
 
 const EDITOR_LINE_HEIGHT_PX = 22;
+const REQUEST_TIMEOUT_MS = 10_000;
+const TIMEOUT_ABORT_REASON = "timeout";
+
+function normalizeLineEndings(text: string): string {
+  return text.replace(/\r\n?/g, "\n");
+}
 
 export default function App() {
   const [source, setSource] = useState("");
   const [status, setStatus] = useState("Gotowe");
   const [isLoading, setIsLoading] = useState<boolean>(false);
+  const [isDirty, setIsDirty] = useState<boolean>(false);
   const [error, setError] = useState<LayoutClientError | null>(null);
   const [diagram, setDiagram] = useState<GraphLayoutResponse | null>(null);
 
   const textareaRef = useRef<HTMLTextAreaElement | null>(null);
+  const abortControllerRef = useRef<AbortController | null>(null);
+
+  useEffect(() => {
+    return () => {
+      abortControllerRef.current?.abort();
+    };
+  }, []);
 
   async function handleGenerate(codeOverride?: string) {
-    const codeToRender = codeOverride ?? source;
+    const codeToRender = normalizeLineEndings(codeOverride ?? source);
+
+    abortControllerRef.current?.abort();
+    const controller = new AbortController();
+    abortControllerRef.current = controller;
+
+    const timeoutId = window.setTimeout(() => {
+      controller.abort(TIMEOUT_ABORT_REASON);
+    }, REQUEST_TIMEOUT_MS);
 
     setError(null);
+    setIsDirty(false);
     setIsLoading(true);
     setStatus("Generowanie...");
 
     try {
-      const result = await renderDiagram(codeToRender);
+      const result = await renderDiagram(codeToRender, {
+        signal: controller.signal,
+      });
+
+      if (abortControllerRef.current !== controller) {
+        return;
+      }
+
       setDiagram(result);
       setStatus(
         `Wygenerowano: ${result.nodes.length} węzłów, ${result.edges.length} krawędzi`
       );
     } catch (err) {
+      if (controller.signal.aborted) {
+        if (
+          abortControllerRef.current === controller &&
+          controller.signal.reason === TIMEOUT_ABORT_REASON
+        ) {
+          setDiagram(null);
+          setIsDirty(false);
+          setStatus("Przekroczono czas");
+          setError(
+            new LayoutClientError(
+              `Przekroczono czas oczekiwania na odpowiedź serwera (${REQUEST_TIMEOUT_MS / 1000} s).`,
+              "network"
+            )
+          );
+        }
+        return;
+      }
+
+      if (abortControllerRef.current !== controller) {
+        return;
+      }
+
       setDiagram(null);
-      setStatus("Błąd");
+      setIsDirty(false);
 
       if (err instanceof LayoutClientError) {
         setError(err);
+        setStatus(err.code === "EMPTY_INPUT" ? "Brak kodu" : "Błąd");
       } else {
         setError(
           new LayoutClientError(
@@ -45,29 +98,51 @@ export default function App() {
             "http"
           )
         );
+        setStatus("Błąd");
       }
     } finally {
-      setIsLoading(false);
+      window.clearTimeout(timeoutId);
+      if (abortControllerRef.current === controller) {
+        abortControllerRef.current = null;
+        setIsLoading(false);
+      }
     }
   }
 
   function handleSourceChange(nextCode: string) {
-    setSource(nextCode);
+    const normalized = normalizeLineEndings(nextCode);
+    setSource(normalized);
+    setIsDirty(true);
+
     if (error) {
       setError(null);
+    }
+
+    if (!isLoading) {
+      setStatus(
+        normalized.trim().length === 0 && !diagram
+          ? "Gotowe"
+          : "Niezapisane zmiany"
+      );
     }
   }
 
   function handleClear() {
+    abortControllerRef.current?.abort();
+    abortControllerRef.current = null;
+
     setSource("");
     setError(null);
     setDiagram(null);
+    setIsDirty(false);
+    setIsLoading(false);
     setStatus("Wyczyszczono");
   }
 
   function handleSelectExample(code: string) {
-    setSource(code);
-    handleGenerate(code);
+    const normalized = normalizeLineEndings(code);
+    setSource(normalized);
+    handleGenerate(normalized);
     window.scrollTo({ top: 0, behavior: "smooth" });
   }
 
@@ -75,7 +150,7 @@ export default function App() {
     const textarea = textareaRef.current;
     if (!textarea) return;
 
-    const lines = source.split("\n");
+    const lines = normalizeLineEndings(source).split("\n");
     const targetIndex = Math.max(0, Math.min(line - 1, lines.length - 1));
     const targetLineText = lines[targetIndex];
 
@@ -118,9 +193,11 @@ export default function App() {
     : [];
 
   const warnings = diagram?.warnings ?? [];
-  const warningLines: number[] = warnings
-    .map((warning) => warning.line)
-    .filter((line): line is number => line !== undefined);
+  const warningLines: number[] = isDirty
+    ? []
+    : warnings
+        .map((warning) => warning.line)
+        .filter((line): line is number => line !== undefined);
 
   return (
     <div className="mainContainer">
@@ -151,7 +228,11 @@ export default function App() {
       </nav>
 
       <SyntaxErrorBanner error={error} onJumpToLine={handleJumpToLine} />
-      <WarningsBanner warnings={warnings} onJumpToLine={handleJumpToLine} />
+      <WarningsBanner
+        warnings={warnings}
+        onJumpToLine={isDirty ? undefined : handleJumpToLine}
+        isStale={isDirty}
+      />
 
       <div className="panelsRow">
         <div className="textContainer">

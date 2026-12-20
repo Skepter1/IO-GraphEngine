@@ -3,6 +3,7 @@ import type { DiagramWarning } from "../types/diagram";
 interface WarningsBannerProps {
   warnings: DiagramWarning[];
   onJumpToLine?: (line: number) => void;
+  isStale?: boolean;
 }
 
 const WARNING_LABELS: Record<string, string> = {
@@ -16,18 +17,30 @@ const WARNING_LABELS: Record<string, string> = {
 export default function WarningsBanner({
   warnings,
   onJumpToLine,
+  isStale = false,
 }: WarningsBannerProps) {
   if (warnings.length === 0) {
     return null;
   }
 
   return (
-    <div className="warningsBanner" role="status" aria-live="polite">
+    <div
+      className={
+        isStale ? "warningsBanner warningsBanner--stale" : "warningsBanner"
+      }
+      role="status"
+      aria-live="polite"
+    >
       <div className="warningsBannerHeader">
         <span className="warningsBannerBadge">Ostrzeżenia</span>
         <span className="warningsCountTag">
           Liczba ostrzeżeń: {warnings.length}
         </span>
+        {isStale && (
+          <span className="warningsStaleTag">
+            Z ostatniego generowania — wygeneruj ponownie, aby zaktualizować
+          </span>
+        )}
       </div>
 
       <ul className="warningsList">
@@ -43,7 +56,7 @@ export default function WarningsBanner({
                 <span className="warningTypeLabel">{label}</span>
 
                 {warningLine !== undefined &&
-                  (onJumpToLine ? (
+                  (onJumpToLine && !isStale ? (
                     <button
                       type="button"
                       className="warningLineBtn"

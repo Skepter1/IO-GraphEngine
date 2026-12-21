@@ -25,19 +25,27 @@ Kody błędów są nazwami reguł, np. `SELF_LOOP`. Komunikat zawsze pozostaje o
 | `LABEL_TOO_LONG` | Przekroczono limit długości etykiety | etykieta powyżej 200 znaków | `warning` |
 | `EMPTY_GRAPH` | Graf nie zawiera żadnych elementów | pusty kod wejściowy | `warning` |
 
-## 4. Reguły odłożone
+## 4. Reguły subgraphów
+
+| Kod | Opis | Poziom |
+|---|---|---|
+| `SUBGRAPH_UNKNOWN_NODE` | Grupa wskazuje węzeł, którego nie ma w grafie | `error` |
+| `SUBGRAPH_CONFLICT` | Węzeł należy do dwóch grup | `error` |
+| `SUBGRAPH_EMPTY` | Grupa nie zawiera żadnych węzłów | `warning` |
+
+Grupy są wyłącznośćiowe — jeden węzeł może należeć maksymalnie do jednej grupy.
+
+## 5. Reguły odłożone
 
 | Kod | Opis | Powód odłożenia |
 |---|---|---|
 | `IMPLICIT_NODE` | Krawędź wskazuje węzeł utworzony automatycznie | parser nie śledzi jawnych deklaracji |
-| `SUBGRAPH_CONFLICT` | Węzeł należy do dwóch wykluczających się subgraphów | brak modelu `Subgraph` |
 | `DUPLICATE_NODE` | Węzeł zadeklarowano więcej niż raz | brak śledzenia deklaracji w parserze |
 | `DUPLICATE_EDGE` | Krawędź zadeklarowano więcej niż raz | brak śledzenia duplikatów |
-| `SUBGRAPH_EMPTY` | Pusty lub zbyt głęboko zagnieżdżony subgraph | brak modelu `Subgraph` |
 
 Poza zakresem pozostają również reguły dotyczące stylów, typów krawędzi i unikalności etykiet.
 
-## 5. Przykłady
+## 6. Przykłady
 
 | Wejście | Wynik |
 |---|---|
@@ -46,21 +54,24 @@ Poza zakresem pozostają również reguły dotyczące stylów, typów krawędzi 
 | `A -> B` + `B -> A` | `valid: true`, `warning CYCLE`, `has_cycle: true` |
 | 501 węzłów | `valid: false`, `error NODE_LIMIT` |
 | pusty kod | `valid: true`, `warning EMPTY_GRAPH` |
+| grupa wskazująca nieistniejący węzeł | `valid: false`, `error SUBGRAPH_UNKNOWN_NODE` |
+| ten sam węzeł w dwóch grupach | `valid: false`, `error SUBGRAPH_CONFLICT` |
+| pusta grupa | `valid: true`, `warning SUBGRAPH_EMPTY` |
 
-## 6. Decyzje projektowe
+## 7. Decyzje projektowe
 
 * **Self-loop i cykl** są ostrzeżeniami, ponieważ mogą być poprawnymi elementami schematu. Sposób rysowania takich przypadków ustala moduł Layoutu.
 * **Błędy blokują renderowanie**, ostrzeżenia nie.
 * **Limity:** 500 węzłów i 200 znaków etykiety. Wartości można zmienić po testach wydajnościowych.
 * **Pusty graf** jest traktowany jako ostrzeżenie, a nie błąd.
+* **Grupy są wyłącznośćiowe** — węzeł może należeć do jednej grupy.
 
-## 7. Wymagania dla parsera i modelu
+## 8. Wymagania dla parsera i modelu
 
 * `Node` i `Edge` powinny przechowywać numer linii lub parser powinien przekazywać mapę źródłową. Bez tego walidator nie wskaże miejsca problemu.
 * Parser powinien zapisywać identyfikatory jawnie zadeklarowanych węzłów. Jest to potrzebne do przyszłej reguły `IMPLICIT_NODE`.
-* Reguły subgraphów można wdrożyć dopiero po dodaniu modelu `Subgraph`.
 
-## 8. Interfejs modułu
+## 9. Interfejs modułu
 
 ```python
 def validate(graph: Graph) -> ValidationResult:

@@ -94,4 +94,44 @@ def validate(graph: Graph) -> ValidationResult:
                 )
             )
 
+    node_to_subgraph: dict[str, str] = {}
+
+    for subgraph_id, subgraph in graph.subgraphs.items():
+        if not subgraph.node_ids:
+            result.warnings.append(
+                ValidationIssue(
+                    code="SUBGRAPH_EMPTY",
+                    message=f"Grupa '{subgraph_id}' nie zawiera żadnych węzłów.",
+                )
+            )
+            continue
+
+        for node_id in subgraph.node_ids:
+            if node_id not in graph.nodes:
+                result.errors.append(
+                    ValidationIssue(
+                        code="SUBGRAPH_UNKNOWN_NODE",
+                        message=(
+                            f"Grupa '{subgraph_id}' wskazuje nieistniejący "
+                            f"węzeł '{node_id}'."
+                        ),
+                        node_id=node_id,
+                    )
+                )
+
+            previous_subgraph = node_to_subgraph.get(node_id)
+            if previous_subgraph is None:
+                node_to_subgraph[node_id] = subgraph_id
+            else:
+                result.errors.append(
+                    ValidationIssue(
+                        code="SUBGRAPH_CONFLICT",
+                        message=(
+                            f"Węzeł '{node_id}' należy do grup "
+                            f"'{previous_subgraph}' i '{subgraph_id}'."
+                        ),
+                        node_id=node_id,
+                    )
+                )
+
     return result

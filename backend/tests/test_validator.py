@@ -3,7 +3,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from models import Edge, Graph, Node
+from models import Edge, Graph, Node, Subgraph
 from validator import MAX_LABEL_LENGTH, MAX_NODES, validate
 
 
@@ -138,6 +138,106 @@ def test_node_limit_error_does_not_hide_warnings():
     assert result.valid is False
     assert [error.code for error in result.errors] == ["NODE_LIMIT"]
     assert [warning.code for warning in result.warnings] == ["LABEL_TOO_LONG"]
+
+
+def test_subgraph_with_existing_nodes_is_valid():
+    graph = Graph()
+    graph.add_node(Node(id="api", label="API"))
+    graph.add_subgraph(
+        Subgraph(id="backend", label="Backend", node_ids=["api"])
+    )
+
+    result = validate(graph)
+
+    assert result.valid is True
+    assert result.errors == []
+    assert result.warnings == []
+
+
+def test_subgraph_rejects_unknown_node():
+    graph = Graph()
+    graph.add_node(Node(id="api", label="API"))
+    graph.add_subgraph(
+        Subgraph(id="backend", node_ids=["api", "missing"])
+    )
+
+    result = validate(graph)
+
+    assert result.valid is False
+    assert [error.code for error in result.errors] == ["SUBGRAPH_UNKNOWN_NODE"]
+    assert result.errors[0].node_id == "missing"
+    assert "backend" in result.errors[0].message
+    assert "missing" in result.errors[0].message
+
+
+def test_subgraph_conflict_between_groups():
+    graph = Graph()
+    graph.add_node(Node(id="api", label="API"))
+    graph.add_subgraph(Subgraph(id="backend", node_ids=["api"]))
+    graph.add_subgraph(Subgraph(id="frontend", node_ids=["api"]))
+
+    result = validate(graph)
+
+    assert result.valid is False
+    assert [error.code for error in result.errors] == ["SUBGRAPH_CONFLICT"]
+    assert result.errors[0].node_id == "api"
+    assert "backend" in result.errors[0].message
+    assert "frontend" in result.errors[0].message
+
+
+def test_subgraph_conflict_is_reported_for_each_extra_group():
+    graph = Graph()
+    graph.add_node(Node(id="api", label="API"))
+    graph.add_subgraph(Subgraph(id="backend", node_ids=["api"]))
+    graph.add_subgraph(Subgraph(id="frontend", node_ids=["api"]))
+    graph.add_subgraph(Subgraph(id="shared", node_ids=["api"]))
+
+    result = validate(graph)
+
+    assert [error.code for error in result.errors] == [
+        "SUBGRAPH_CONFLICT",
+        "SUBGRAPH_CONFLICT",
+    ]
+
+
+def test_empty_subgraph_warns():
+    graph = Graph()
+    graph.add_node(Node(id="api", label="API"))
+    graph.add_subgraph(Subgraph(id="backend"))
+
+    result = validate(graph)
+
+    assert result.valid is True
+    assert result.errors == []
+    assert [warning.code for warning in result.warnings] == ["SUBGRAPH_EMPTY"]
+
+
+def test_subgraph_node_created_by_edge_is_valid():
+    graph = Graph()
+    graph.add_edge(Edge("api", "parser"))
+    graph.add_subgraph(
+        Subgraph(id="backend", node_ids=["api", "parser"])
+    )
+
+    result = validate(graph)
+
+    assert result.valid is True
+    assert result.errors == []
+    assert result.warnings == []
+
+
+def test_subgraphs_with_distinct_nodes_are_valid():
+    graph = Graph()
+    graph.add_node(Node(id="api", label="API"))
+    graph.add_node(Node(id="editor", label="Editor"))
+    graph.add_subgraph(Subgraph(id="backend", node_ids=["api"]))
+    graph.add_subgraph(Subgraph(id="frontend", node_ids=["editor"]))
+
+    result = validate(graph)
+
+    assert result.valid is True
+    assert result.errors == []
+    assert result.warnings == []
 
 
 

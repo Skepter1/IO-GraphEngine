@@ -74,8 +74,10 @@ def test_api_render_returns_warnings():
     assert body["warnings"] == [
         {
             "line": 1,
+            "column": 4,
             "code": "W001",
             "message": "Nieznany atrybut 'color' w węźle 'a'.",
+            "node_id": None,
         }
     ]
 
@@ -106,7 +108,7 @@ def test_api_render_returns_subgraphs():
     response = client.post(
         "/api/render",
         json={
-            "code": 'group backend [label="Backend"] {\napi\nparser\n}'
+            "code": 'api\nparser\ngroup backend [label="Backend"] {\napi\nparser\n}'
         },
     )
 

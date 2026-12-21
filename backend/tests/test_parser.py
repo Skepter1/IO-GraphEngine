@@ -318,8 +318,10 @@ def test_parse_warns_about_unknown_node_attribute():
     assert graph.warnings == [
         {
             "line": 1,
+            "column": 4,
             "code": "W001",
             "message": "Nieznany atrybut 'color' w węźle 'a'.",
+            "node_id": None,
         }
     ]
 
@@ -445,8 +447,10 @@ def test_parse_group_warns_about_unknown_attribute():
     assert graph.warnings == [
         {
             "line": 1,
+            "column": 16,
             "code": "W001",
-            "message": "Nieznany atrybut 'color' w grupy 'backend'.",
+            "message": "Nieznany atrybut 'color' w grupie 'backend'.",
+            "node_id": None,
         }
     ]
 

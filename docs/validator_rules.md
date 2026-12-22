@@ -33,15 +33,18 @@ Kody błędów są nazwami reguł, np. `SELF_LOOP`. Komunikat zawsze pozostaje o
 | `SUBGRAPH_CONFLICT` | Węzeł należy do dwóch grup | `error` |
 | `SUBGRAPH_EMPTY` | Grupa nie zawiera żadnych węzłów | `warning` |
 
-Grupy są wyłącznośćiowe — jeden węzeł może należeć maksymalnie do jednej grupy.
+Grupy są wyłączne — jeden węzeł może należeć maksymalnie do jednej grupy.
 
 ## 5. Reguły odłożone
 
 | Kod | Opis | Powód odłożenia |
 |---|---|---|
 | `IMPLICIT_NODE` | Krawędź wskazuje węzeł utworzony automatycznie | parser nie śledzi jawnych deklaracji |
-| `DUPLICATE_NODE` | Węzeł zadeklarowano więcej niż raz | brak śledzenia deklaracji w parserze |
-| `DUPLICATE_EDGE` | Krawędź zadeklarowano więcej niż raz | brak śledzenia duplikatów |
+
+Duplikaty nie są regułami walidatora:
+
+- druga jawna deklaracja węzła → błąd parsera `E005`,
+- identyczna krawędź `(source, target, label)` → `Graph.add_edge()` deduplikuje ją bez błędu i ostrzeżenia.
 
 Poza zakresem pozostają również reguły dotyczące stylów, typów krawędzi i unikalności etykiet.
 
@@ -64,7 +67,7 @@ Poza zakresem pozostają również reguły dotyczące stylów, typów krawędzi 
 * **Błędy blokują renderowanie**, ostrzeżenia nie.
 * **Limity:** 500 węzłów i 200 znaków etykiety. Wartości można zmienić po testach wydajnościowych.
 * **Pusty graf** jest traktowany jako ostrzeżenie, a nie błąd.
-* **Grupy są wyłącznośćiowe** — węzeł może należeć do jednej grupy.
+* **Grupy są wyłączne** — węzeł może należeć do jednej grupy.
 
 ## 8. Wymagania dla parsera i modelu
 

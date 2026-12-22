@@ -121,3 +121,124 @@ def test_api_render_returns_subgraphs():
             "node_ids": ["api", "parser"],
         }
     ]
+
+
+def test_api_render_returns_self_loop_warning():
+    client = app.test_client()
+
+    response = client.post("/api/render", json={"code": "a -> a"})
+
+    assert response.status_code == 200
+    body = response.get_json()
+    assert body["has_cycle"] is True
+    assert body["warnings"] == [
+        {
+            "line": None,
+            "column": None,
+            "code": "SELF_LOOP",
+            "message": "Węzeł 'a' wskazuje sam na siebie.",
+            "node_id": "a",
+        }
+    ]
+
+
+def test_api_render_returns_cycle_warning():
+    client = app.test_client()
+
+    response = client.post(
+        "/api/render",
+        json={"code": "a -> b\nb -> a"},
+    )
+
+    assert response.status_code == 200
+    body = response.get_json()
+    assert body["has_cycle"] is True
+    assert body["warnings"] == [
+        {
+            "line": None,
+            "column": None,
+            "code": "CYCLE",
+            "message": "Graf zawiera cykl.",
+            "node_id": None,
+        }
+    ]
+
+
+def test_api_render_returns_empty_graph_warning():
+    client = app.test_client()
+
+    response = client.post("/api/render", json={"code": ""})
+
+    assert response.status_code == 200
+    body = response.get_json()
+    assert body["nodes"] == []
+    assert body["warnings"] == [
+        {
+            "line": None,
+            "column": None,
+            "code": "EMPTY_GRAPH",
+            "message": "Graf nie zawiera żadnych węzłów.",
+            "node_id": None,
+        }
+    ]
+
+
+def test_api_render_combines_parser_and_validator_warnings():
+    client = app.test_client()
+
+    response = client.post(
+        "/api/render",
+        json={"code": "a [color=red]\na -> a"},
+    )
+
+    assert response.status_code == 200
+    body = response.get_json()
+    assert [warning["code"] for warning in body["warnings"]] == [
+        "W001",
+        "SELF_LOOP",
+    ]
+    assert body["warnings"][0]["column"] == 4
+    assert body["warnings"][1]["node_id"] == "a"
+
+
+def test_api_render_returns_no_warnings_for_valid_graph():
+    client = app.test_client()
+
+    response = client.post("/api/render", json={"code": "a -> b"})
+
+    assert response.status_code == 200
+    assert response.get_json()["warnings"] == []
+
+
+def test_api_render_validator_error_returns_422():
+    client = app.test_client()
+    code = "\n".join(f"N{index}" for index in range(501))
+
+    response = client.post("/api/render", json={"code": code})
+
+    assert response.status_code == 422
+    body = response.get_json()
+    assert body["code"] == "NODE_LIMIT"
+    assert body["line"] is None
+    assert body["column"] is None
+    assert "501" in body["error"]
+    assert [error["code"] for error in body["errors"]] == ["NODE_LIMIT"]
+    assert body["errors"][0]["line"] is None
+    assert body["errors"][0]["column"] is None
+
+
+def test_api_render_subgraph_error_returns_422():
+    client = app.test_client()
+
+    response = client.post(
+        "/api/render",
+        json={"code": "group g {\nmissing\n}"},
+    )
+
+    assert response.status_code == 422
+    body = response.get_json()
+    assert body["code"] == "SUBGRAPH_UNKNOWN_NODE"
+    assert "missing" in body["error"]
+    assert [error["code"] for error in body["errors"]] == [
+        "SUBGRAPH_UNKNOWN_NODE"
+    ]

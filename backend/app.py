@@ -1,10 +1,40 @@
 from flask import Flask, jsonify, request
 from flask_cors import CORS
+from werkzeug.exceptions import HTTPException
+
+from models import ModelValidationError
 from parser import parse_dsl, DSLSyntaxError
 from validator import validate
 
 app = Flask(__name__)
 CORS(app)
+
+
+@app.errorhandler(ModelValidationError)
+def handle_model_validation_error(error):
+    message = str(error)
+    return jsonify({
+        "error": message,
+        "line": None,
+        "column": None,
+        "code": "MODEL_VALIDATION_ERROR",
+        "errors": [{
+            "line": None,
+            "column": None,
+            "code": "MODEL_VALIDATION_ERROR",
+            "message": message,
+        }],
+    }), 422
+
+
+@app.errorhandler(Exception)
+def handle_unexpected_error(error):
+    if isinstance(error, HTTPException):
+        return error
+
+    app.logger.exception("Nieobsłużony wyjątek w API")
+    return jsonify({"error": "Wewnętrzny błąd serwera."}), 500
+
 
 @app.route("/api/health", methods=["GET"])
 def health():

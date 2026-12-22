@@ -76,15 +76,24 @@ proc -> end
 }
 ```
 
-Odpowiedź `200` może zawierać pole `warnings` z listą ostrzeżeń. Przykład:
+Odpowiedź `200` może zawierać pole `warnings` z ostrzeżeniami parsera i walidatora. Każde ostrzeżenie ma pola `code`, `message`, `line`, `column`, `node_id` (brak wartości to `null`). Przykład:
 
 ```json
 {
   "warnings": [
     {
       "line": 1,
+      "column": 4,
       "code": "W001",
-      "message": "Nieznany atrybut 'color' w węźle 'a'."
+      "message": "Nieznany atrybut 'color' w węźle 'a'.",
+      "node_id": null
+    },
+    {
+      "line": null,
+      "column": null,
+      "code": "SELF_LOOP",
+      "message": "Węzeł 'A' wskazuje sam na siebie.",
+      "node_id": "A"
     }
   ]
 }
@@ -103,6 +112,25 @@ Odpowiedź `200` może zawierać pole `warnings` z listą ostrzeżeń. Przykład
       "column": 4,
       "code": "E004",
       "message": "Nieznany kształt 'triangle'. Dozwolone: circle, diamond, rect."
+    }
+  ]
+}
+```
+
+Błąd walidatora ma tę samą strukturę, ale `line` i `column` są `null`:
+
+```json
+{
+  "error": "Graf zawiera 501 węzłów; limit wynosi 500.",
+  "line": null,
+  "column": null,
+  "code": "NODE_LIMIT",
+  "errors": [
+    {
+      "line": null,
+      "column": null,
+      "code": "NODE_LIMIT",
+      "message": "Graf zawiera 501 węzłów; limit wynosi 500."
     }
   ]
 }

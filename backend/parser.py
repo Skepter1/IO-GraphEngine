@@ -66,13 +66,16 @@ def _collect_unknown_attributes(
     line_num: int,
     target: str,
     graph: Graph,
+    columns: Dict[str, int] | None = None,
 ) -> None:
     for key in attrs:
         if key not in allowed:
             graph.warnings.append({
                 "line": line_num,
+                "column": columns.get(key) if columns else None,
                 "code": "W001",
                 "message": f"Nieznany atrybut '{key}' w {target}.",
+                "node_id": None,
             })
 
 def _strip_inline_comment(line: str) -> str:
@@ -308,15 +311,16 @@ def parse_dsl(source_code: str) -> Graph:
                 attrs_base_column = (
                     indent + attrs_start + 1 if attrs_start >= 0 else line_column
                 )
-                attrs, _ = _parse_attributes(
+                attrs, attr_columns = _parse_attributes(
                     raw_attrs, line_num, attrs_base_column
                 )
                 _collect_unknown_attributes(
                     attrs,
                     GROUP_ALLOWED_ATTRIBUTES,
                     line_num,
-                    f"grupy '{group_id}'",
+                    f"grupie '{group_id}'",
                     graph,
+                    columns=attr_columns,
                 )
 
                 current_group = Subgraph(
@@ -334,7 +338,7 @@ def parse_dsl(source_code: str) -> Graph:
                 attrs_base_column = (
                     indent + attrs_start + 1 if attrs_start >= 0 else line_column
                 )
-                attrs, _ = _parse_attributes(
+                attrs, attr_columns = _parse_attributes(
                     raw_attrs, line_num, attrs_base_column
                 )
                 _collect_unknown_attributes(
@@ -343,6 +347,7 @@ def parse_dsl(source_code: str) -> Graph:
                     line_num,
                     f"krawędzi '{src} -> {dst}'",
                     graph,
+                    columns=attr_columns,
                 )
                 edge = Edge(source=src, target=dst, label=attrs.get("label", ""))
                 graph.add_edge(edge)
@@ -364,6 +369,7 @@ def parse_dsl(source_code: str) -> Graph:
                     line_num,
                     f"węźle '{node_id}'",
                     graph,
+                    columns=attr_columns,
                 )
 
                 shape = attrs.get("shape", "rect")

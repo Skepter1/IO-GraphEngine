@@ -1,9 +1,12 @@
 import sys
 from pathlib import Path
 
+import pytest
+
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from app import app
+from app import MAX_CODE_LENGTH, MAX_CODE_LINES, app
+from models import ModelValidationError
 
 
 def test_api_render_success_and_error():
@@ -242,3 +245,168 @@ def test_api_render_subgraph_error_returns_422():
     assert [error["code"] for error in body["errors"]] == [
         "SUBGRAPH_UNKNOWN_NODE"
     ]
+
+
+@pytest.mark.parametrize(
+    "kwargs",
+    [
+        {"data": '{"code": "a -> b"}'},
+        {"data": '{"code": "a -> b"}', "content_type": "text/plain"},
+    ],
+)
+def test_api_render_rejects_non_json_content_type(kwargs):
+    client = app.test_client()
+
+    response = client.post("/api/render", **kwargs)
+
+    assert response.status_code == 400
+    body = response.get_json()
+    assert body["code"] == "INVALID_CONTENT_TYPE"
+    assert body["line"] is None
+    assert body["column"] is None
+    assert [error["code"] for error in body["errors"]] == [
+        "INVALID_CONTENT_TYPE"
+    ]
+
+
+def test_api_render_rejects_invalid_json():
+    client = app.test_client()
+
+    response = client.post(
+        "/api/render",
+        data="{",
+        content_type="application/json",
+    )
+
+    assert response.status_code == 400
+    body = response.get_json()
+    assert body["code"] == "INVALID_JSON"
+    assert body["error"] == "Body musi być poprawnym JSON-em."
+    assert [error["code"] for error in body["errors"]] == ["INVALID_JSON"]
+
+
+@pytest.mark.parametrize("payload", [["code"], 123, "code", True])
+def test_api_render_rejects_non_object_json(payload):
+    client = app.test_client()
+
+    response = client.post("/api/render", json=payload)
+
+    assert response.status_code == 400
+    body = response.get_json()
+    assert body["code"] == "INVALID_REQUEST_BODY"
+    assert [error["code"] for error in body["errors"]] == [
+        "INVALID_REQUEST_BODY"
+    ]
+
+
+def test_api_render_missing_code_returns_json_error():
+    client = app.test_client()
+
+    response = client.post("/api/render", json={})
+
+    assert response.status_code == 400
+    body = response.get_json()
+    assert body["code"] == "MISSING_CODE"
+    assert body["line"] is None
+    assert body["column"] is None
+    assert len(body["errors"]) == 1
+
+
+def test_api_render_invalid_code_type_returns_json_error():
+    client = app.test_client()
+
+    response = client.post("/api/render", json={"code": 123})
+
+    assert response.status_code == 400
+    body = response.get_json()
+    assert body["code"] == "INVALID_CODE_TYPE"
+    assert [error["code"] for error in body["errors"]] == [
+        "INVALID_CODE_TYPE"
+    ]
+
+
+def test_api_render_code_too_long_returns_413():
+    client = app.test_client()
+
+    response = client.post(
+        "/api/render",
+        json={"code": "a" * (MAX_CODE_LENGTH + 1)},
+    )
+
+    assert response.status_code == 413
+    body = response.get_json()
+    assert body["code"] == "CODE_TOO_LONG"
+    assert str(MAX_CODE_LENGTH) in body["error"]
+    assert [error["code"] for error in body["errors"]] == ["CODE_TOO_LONG"]
+
+
+def test_api_render_too_many_lines_returns_413():
+    client = app.test_client()
+
+    response = client.post(
+        "/api/render",
+        json={"code": "a\n" * (MAX_CODE_LINES + 1)},
+    )
+
+    assert response.status_code == 413
+    body = response.get_json()
+    assert body["code"] == "TOO_MANY_LINES"
+    assert str(MAX_CODE_LINES) in body["error"]
+    assert [error["code"] for error in body["errors"]] == ["TOO_MANY_LINES"]
+
+
+def test_api_render_line_limit_is_inclusive():
+    client = app.test_client()
+
+    response = client.post(
+        "/api/render",
+        json={"code": "#\n" * MAX_CODE_LINES},
+    )
+
+    assert response.status_code == 200
+
+
+def test_api_render_model_validation_error_returns_422(monkeypatch):
+    def fail(_code):
+        raise ModelValidationError("Zły model.")
+
+    monkeypatch.setattr("app.parse_dsl", fail)
+    client = app.test_client()
+
+    response = client.post("/api/render", json={"code": "a -> b"})
+
+    assert response.status_code == 422
+    body = response.get_json()
+    assert body["code"] == "MODEL_VALIDATION_ERROR"
+    assert body["error"] == "Zły model."
+    assert body["line"] is None
+    assert body["column"] is None
+    assert [error["code"] for error in body["errors"]] == [
+        "MODEL_VALIDATION_ERROR"
+    ]
+
+
+def test_api_render_unexpected_error_returns_json_500(monkeypatch):
+    def fail(_code):
+        raise RuntimeError("boom")
+
+    monkeypatch.setattr("app.parse_dsl", fail)
+    client = app.test_client()
+
+    response = client.post("/api/render", json={"code": "a -> b"})
+
+    assert response.status_code == 500
+    body = response.get_json()
+    assert body["code"] == "INTERNAL_ERROR"
+    assert body["error"] == "Wewnętrzny błąd serwera."
+    assert body["line"] is None
+    assert body["column"] is None
+    assert [error["code"] for error in body["errors"]] == ["INTERNAL_ERROR"]
+
+
+def test_api_unknown_route_still_returns_404():
+    client = app.test_client()
+
+    response = client.get("/api/nie-ma-takiego-endpointu")
+
+    assert response.status_code == 404

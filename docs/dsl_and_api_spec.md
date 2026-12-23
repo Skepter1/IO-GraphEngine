@@ -44,6 +44,21 @@ proc -> end
 }
 ```
 
+Wymagania requestu:
+
+* `Content-Type: application/json`,
+* body musi być obiektem JSON z polem `code` typu string,
+* maksymalna długość `code`: **100 000 znaków**,
+* maksymalna liczba linii kodu: **2 000**.
+
+| Status | Kody | Kiedy |
+|---|---|---|
+| `200` | — | poprawny graf, ewentualnie z `warnings` |
+| `400` | `INVALID_CONTENT_TYPE`, `INVALID_JSON`, `INVALID_REQUEST_BODY`, `MISSING_CODE`, `INVALID_CODE_TYPE` | błędny request |
+| `413` | `CODE_TOO_LONG`, `TOO_MANY_LINES` | przekroczony limit requestu |
+| `422` | `E001`–`E007`, kody walidatora, `MODEL_VALIDATION_ERROR` | błąd danych / grafu |
+| `500` | `INTERNAL_ERROR` | nieprzewidziany błąd serwera |
+
 ### Response 200 OK (Backend -> Frontend)
 ```json
 {
@@ -131,6 +146,44 @@ Błąd walidatora ma tę samą strukturę, ale `line` i `column` są `null`:
       "column": null,
       "code": "NODE_LIMIT",
       "message": "Graf zawiera 501 węzłów; limit wynosi 500."
+    }
+  ]
+}
+```
+
+Przykład przekroczenia limitu (`413`):
+
+```json
+{
+  "error": "Pole 'code' przekracza limit 100000 znaków.",
+  "line": null,
+  "column": null,
+  "code": "CODE_TOO_LONG",
+  "errors": [
+    {
+      "line": null,
+      "column": null,
+      "code": "CODE_TOO_LONG",
+      "message": "Pole 'code' przekracza limit 100000 znaków."
+    }
+  ]
+}
+```
+
+Nieprzewidziany błąd serwera (`500`):
+
+```json
+{
+  "error": "Wewnętrzny błąd serwera.",
+  "line": null,
+  "column": null,
+  "code": "INTERNAL_ERROR",
+  "errors": [
+    {
+      "line": null,
+      "column": null,
+      "code": "INTERNAL_ERROR",
+      "message": "Wewnętrzny błąd serwera."
     }
   ]
 }

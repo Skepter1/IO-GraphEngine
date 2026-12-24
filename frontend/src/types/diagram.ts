@@ -17,10 +17,17 @@ export interface DiagramNode {
 }
 
 export interface DiagramEdge {
+  id?: string;
   source: string;
   target: string;
   label: string;
   points: Point[];
+}
+
+export interface GraphSubgraph {
+  id: string;
+  label: string;
+  node_ids: string[];
 }
 
 export interface DiagramExample {
@@ -37,7 +44,9 @@ export interface GraphLayoutResponse {
   has_cycle: boolean;
   nodes: DiagramNode[];
   edges: DiagramEdge[];
+  subgraphs?: GraphSubgraph[];
   warnings?: DiagramWarning[];
+  steps?: DiagramStep[];
 }
 
 export interface DiagramWarning {
@@ -46,6 +55,29 @@ export interface DiagramWarning {
   line?: number;
   node_id?: string | null;
 }
+
+export type DiagramStepPhase =
+  | "subgraph"
+  | "node"
+  | "layer"
+  | "edge"
+  | "branch"
+  | "cycle"
+  | "self_loop"
+  | "complete";
+
+export interface DiagramStep {
+  step: number;
+  phase: DiagramStepPhase;
+  title: string;
+  description: string;
+  activeNodeIds: string[];
+  activeEdgeIds: string[];
+  activeSubgraphIds: string[];
+  layer?: number;
+}
+
+export type StepElementStatus = "upcoming" | "active" | "visited";
 
 export interface ApiValidationErrorItem {
   code?: string;

@@ -66,6 +66,10 @@ class Edge:
     # Lista punktów załamania (x, y) wyznaczana przez moduł trasowania (Edge Router)
     points: List[Tuple[float, float]] = field(default_factory=list)
 
+    @property
+    def id(self) -> str:
+        return f"{self.source}->{self.target}:{self.label}"
+
     def __post_init__(self) -> None:
         _validate_id(self.source, "Edge.source")
         _validate_id(self.target, "Edge.target")
@@ -73,6 +77,7 @@ class Edge:
 
     def to_dict(self) -> dict:
         return {
+            "id": self.id,
             "source": self.source,
             "target": self.target,
             "label": self.label,

@@ -35,15 +35,36 @@ const DEFAULT_ERROR_CONFIG = {
 
 const HINT_BY_CODE: Record<string, string> = {
   E001: 'Poprawny zapis połączenia to: A -> B lub A -> B [label="opis"]. Identyfikatory węzłów mogą zawierać tylko litery, cyfry i znak "_".',
-  E002: 'Każda linia powinna być definicją węzła (np. A [shape=rect, label="Start"]), połączeniem (A -> B) albo komentarzem rozpoczynającym się od "#".',
+  E002: 'Każda linia powinna być definicją węzła (np. A [shape=rect, label="Start"]), połączeniem (A -> B), blokiem grupy (group G [label="Grupa"] { ... }) albo komentarzem rozpoczynającym się od "#".',
   E003: 'Atrybuty zapisuj jako klucz=wartość i oddzielaj przecinkami. Dla tekstu ze spacjami lub przecinkami użyj cudzysłowu (np. label="Start, krok 1"), a cudzysłów w środku poprzedź ukośnikiem (\\").',
   E004: "Dozwolone kształty węzłów to: rect, circle oraz diamond (np. A [shape=diamond]).",
   E005: "Każdy identyfikator węzła można zadeklarować tylko raz. Usuń duplikat albo zmień nazwę węzła (do połączeń użyj istniejącego ID w A -> B).",
+  E006: 'Sprawdź składnię bloku grupy: otwórz go jako group nazwa [label="Opis"] {, wpisuj po jednym ID węzła w linii i zamknij znakiem "}".',
+  E007: "Każdy identyfikator grupy można zadeklarować tylko raz. Zmień nazwę grupy albo usuń jej duplikat.",
   NODE_LIMIT:
     "Zmniejsz liczbę węzłów w schemacie do maksymalnie 500 lub podziel diagram na mniejsze części.",
   EMPTY_INPUT:
     "Wpisz kod schematu w edytorze lub kliknij jeden z gotowych przykładów poniżej.",
 };
+
+function getE006Hint(message: string): string {
+  const msg = message.toLowerCase();
+
+  if (msg.includes("nie została zamknięta")) {
+    return 'Dodaj brakujący znak "}" w osobnej linii na końcu definicji grupy.';
+  }
+  if (msg.includes("bez rozpoczętego bloku")) {
+    return 'Usuń zbędny znak "}" albo otwórz przed nim blok: group nazwa { ... }.';
+  }
+  if (msg.includes("został już dodany")) {
+    return "Ten sam węzeł może wystąpić w danej grupie tylko raz — usuń zduplikowane ID.";
+  }
+  if (msg.includes("niepoprawny element grupy")) {
+    return "Wewnątrz bloku group { ... } umieszczaj wyłącznie same ID węzłów (po jednym w linii, tylko litery, cyfry i '_'). Definicje kształtów, etykiet i połączenia A -> B zapisz poza grupą.";
+  }
+
+  return HINT_BY_CODE.E006;
+}
 
 function getErrorPresentation(
   error: LayoutClientError,
@@ -71,12 +92,26 @@ function getHintForItem(
     return null;
   }
 
+  if (item.code === "E006") {
+    return getE006Hint(item.message);
+  }
+
   if (item.code && HINT_BY_CODE[item.code]) {
     return HINT_BY_CODE[item.code];
   }
 
   const msg = item.message.toLowerCase();
 
+  if (msg.includes("została już zadeklarowana")) {
+    return HINT_BY_CODE.E007;
+  }
+  if (
+    msg.includes("grupy") ||
+    msg.includes("grupa") ||
+    msg.includes("bloku 'group'")
+  ) {
+    return getE006Hint(item.message);
+  }
   if (msg.includes("kształt")) {
     return HINT_BY_CODE.E004;
   }
@@ -96,7 +131,7 @@ function getHintForItem(
     return HINT_BY_CODE.EMPTY_INPUT;
   }
 
-  return "Sprawdź składnię w podświetlonej linii (definicja węzła lub połączenie A -> B).";
+  return "Sprawdź składnię w podświetlonej linii (definicja węzła, grupa group { ... } lub połączenie A -> B).";
 }
 
 function formatLocation(line: number, column?: number): string {

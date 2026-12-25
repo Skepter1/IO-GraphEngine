@@ -3,6 +3,7 @@ import type {
   ApiValidationErrorItem,
   DiagramWarning,
   GraphLayoutResponse,
+  GraphSubgraph,
   RenderRequest,
 } from "../types/diagram";
 
@@ -166,6 +167,32 @@ function extractWarnings(rawWarnings: unknown): DiagramWarning[] {
   return result;
 }
 
+function extractSubgraphs(rawSubgraphs: unknown): GraphSubgraph[] {
+  if (!Array.isArray(rawSubgraphs)) return [];
+
+  const result: GraphSubgraph[] = [];
+  for (const raw of rawSubgraphs) {
+    if (!isRecord(raw)) continue;
+
+    const id = readNonEmptyString(raw.id);
+    if (!id) continue;
+
+    // Subgraph.label dopuszcza pusty ciąg znaków w models_2.py
+    const label = typeof raw.label === "string" ? raw.label : "";
+    const nodeIds = Array.isArray(raw.node_ids)
+      ? raw.node_ids.filter((item): item is string => typeof item === "string")
+      : [];
+
+    result.push({
+      id,
+      label,
+      node_ids: nodeIds,
+    });
+  }
+
+  return result;
+}
+
 function isValidGraphLayout(value: unknown): value is GraphLayoutResponse {
   if (!isRecord(value)) return false;
   return Array.isArray(value.nodes) && Array.isArray(value.edges);
@@ -319,6 +346,7 @@ export async function renderDiagram(
   return {
     ...graph,
     has_cycle: typeof graph.has_cycle === "boolean" ? graph.has_cycle : false,
+    subgraphs: extractSubgraphs(graph.subgraphs),
     warnings: extractWarnings(graph.warnings),
   };
 }

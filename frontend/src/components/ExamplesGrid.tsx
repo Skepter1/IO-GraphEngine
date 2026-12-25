@@ -13,7 +13,7 @@ export default function ExamplesGrid({ onSelectExample }: ExamplesGridProps) {
     e: React.MouseEvent<HTMLButtonElement>,
     example: DiagramExample
   ) {
-    e.stopPropagation(); // Nie uruchamiaj kliknięcia kafelka
+    e.stopPropagation();
 
     try {
       await navigator.clipboard.writeText(example.code);
@@ -31,37 +31,59 @@ export default function ExamplesGrid({ onSelectExample }: ExamplesGridProps) {
       <h2 className="examplesHeading">Przykłady składni</h2>
 
       <div className="examplesGrid">
-        {DIAGRAM_EXAMPLES.map((example) => (
-          <div
-            key={example.id}
-            className="exampleCard"
-            role="button"
-            tabIndex={0}
-            onClick={() => onSelectExample(example.code)}
-            onKeyDown={(e) => {
-              if (e.key === "Enter" || e.key === " ") {
-                e.preventDefault();
-                onSelectExample(example.code);
-              }
-            }}
-            title="Kliknij, aby załadować przykład i wygenerować diagram"
-          >
-            <div className="exampleCardHeader">
-              <h3 className="exampleCardTitle">{example.name}</h3>
-              <button
-                type="button"
-                className="copyButton"
-                onClick={(e) => handleCopy(e, example)}
-              >
-                {copiedId === example.id ? "Skopiowano!" : "Kopiuj"}
-              </button>
-            </div>
+        {DIAGRAM_EXAMPLES.map((example) => {
+          const isWarningExample = example.tone === "warning";
 
-            <pre className="exampleCodeBlock">
-              <code>{example.code}</code>
-            </pre>
-          </div>
-        ))}
+          return (
+            <div
+              key={example.id}
+              className={
+                isWarningExample
+                  ? "exampleCard exampleCard--warning"
+                  : "exampleCard"
+              }
+              role="button"
+              tabIndex={0}
+              onClick={() => onSelectExample(example.code)}
+              onKeyDown={(e) => {
+                if (e.key === "Enter" || e.key === " ") {
+                  e.preventDefault();
+                  onSelectExample(example.code);
+                }
+              }}
+              title="Kliknij, aby załadować przykład i wygenerować diagram"
+            >
+              <div className="exampleCardHeader">
+                <div className="exampleCardTitleGroup">
+                  <h3 className="exampleCardTitle">{example.name}</h3>
+                  {example.tag && (
+                    <span
+                      className={
+                        isWarningExample
+                          ? "exampleCardTag exampleCardTag--warning"
+                          : "exampleCardTag"
+                      }
+                    >
+                      {example.tag}
+                    </span>
+                  )}
+                </div>
+
+                <button
+                  type="button"
+                  className="copyButton"
+                  onClick={(e) => handleCopy(e, example)}
+                >
+                  {copiedId === example.id ? "Skopiowano!" : "Kopiuj"}
+                </button>
+              </div>
+
+              <pre className="exampleCodeBlock">
+                <code>{example.code}</code>
+              </pre>
+            </div>
+          );
+        })}
       </div>
     </section>
   );

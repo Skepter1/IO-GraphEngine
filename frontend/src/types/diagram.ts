@@ -1,5 +1,7 @@
 export type Shape = "rect" | "circle" | "diamond";
 
+export type ExampleTagTone = "default" | "warning";
+
 export interface Point {
   x: number;
   y: number;
@@ -30,10 +32,13 @@ export interface GraphSubgraph {
   node_ids: string[];
 }
 
+
 export interface DiagramExample {
-    id: number,
-    name: string,
-    code: string
+  id: number;
+  name: string;
+  code: string;
+  tag?: string;
+  tone?: ExampleTagTone;
 }
 
 export interface RenderRequest {

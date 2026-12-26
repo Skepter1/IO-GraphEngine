@@ -410,3 +410,125 @@ def test_api_unknown_route_still_returns_404():
     response = client.get("/api/nie-ma-takiego-endpointu")
 
     assert response.status_code == 404
+
+
+def test_api_validate_accepts_valid_graph():
+    client = app.test_client()
+
+    response = client.post("/api/validate", json={"code": "a -> b"})
+
+    assert response.status_code == 200
+    body = response.get_json()
+    assert body == {"valid": True, "errors": [], "warnings": []}
+
+
+def test_api_validate_returns_parser_errors():
+    client = app.test_client()
+
+    response = client.post(
+        "/api/validate",
+        json={"code": "a [shape=triangle]\nb [shape=hexagon]"},
+    )
+
+    assert response.status_code == 200
+    body = response.get_json()
+    assert body["valid"] is False
+    assert body["warnings"] == []
+    assert [
+        (error["line"], error["column"], error["code"])
+        for error in body["errors"]
+    ] == [
+        (1, 4, "E004"),
+        (2, 4, "E004"),
+    ]
+
+
+def test_api_validate_returns_parser_warnings():
+    client = app.test_client()
+
+    response = client.post(
+        "/api/validate",
+        json={"code": "a [color=red]\na -> b"},
+    )
+
+    assert response.status_code == 200
+    body = response.get_json()
+    assert body["valid"] is True
+    assert body["errors"] == []
+    assert [warning["code"] for warning in body["warnings"]] == ["W001"]
+    assert body["warnings"][0]["column"] == 4
+
+
+def test_api_validate_returns_validator_warnings():
+    client = app.test_client()
+
+    response = client.post("/api/validate", json={"code": "a -> a"})
+
+    assert response.status_code == 200
+    body = response.get_json()
+    assert body["valid"] is True
+    assert body["errors"] == []
+    assert [warning["code"] for warning in body["warnings"]] == ["SELF_LOOP"]
+    assert body["warnings"][0]["node_id"] == "a"
+
+
+def test_api_validate_returns_validator_errors():
+    client = app.test_client()
+    code = "\n".join(f"N{index}" for index in range(501))
+
+    response = client.post("/api/validate", json={"code": code})
+
+    assert response.status_code == 200
+    body = response.get_json()
+    assert body["valid"] is False
+    assert [error["code"] for error in body["errors"]] == ["NODE_LIMIT"]
+    assert body["errors"][0]["line"] is None
+    assert body["errors"][0]["column"] is None
+    assert body["warnings"] == []
+
+
+def test_api_validate_returns_subgraph_errors_and_warnings():
+    client = app.test_client()
+
+    response = client.post(
+        "/api/validate",
+        json={"code": "group g {\nmissing\n}"},
+    )
+
+    assert response.status_code == 200
+    body = response.get_json()
+    assert body["valid"] is False
+    assert [error["code"] for error in body["errors"]] == [
+        "SUBGRAPH_UNKNOWN_NODE"
+    ]
+    assert [warning["code"] for warning in body["warnings"]] == [
+        "EMPTY_GRAPH"
+    ]
+
+
+def test_api_validate_does_not_return_graph():
+    client = app.test_client()
+
+    response = client.post("/api/validate", json={"code": "a -> b"})
+
+    assert response.status_code == 200
+    assert set(response.get_json().keys()) == {"valid", "errors", "warnings"}
+
+
+def test_api_validate_uses_same_request_validation():
+    client = app.test_client()
+
+    response = client.post("/api/validate", json={})
+    assert response.status_code == 400
+    assert response.get_json()["code"] == "MISSING_CODE"
+
+    response = client.post("/api/validate", json={"code": 123})
+    assert response.status_code == 400
+    assert response.get_json()["code"] == "INVALID_CODE_TYPE"
+
+    response = client.post(
+        "/api/validate",
+        json={"code": "a" * (MAX_CODE_LENGTH + 1)},
+    )
+    assert response.status_code == 413
+    assert response.get_json()["code"] == "CODE_TOO_LONG"

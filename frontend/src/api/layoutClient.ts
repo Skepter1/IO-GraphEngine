@@ -177,7 +177,7 @@ function extractSubgraphs(rawSubgraphs: unknown): GraphSubgraph[] {
     const id = readNonEmptyString(raw.id);
     if (!id) continue;
 
-    // Subgraph.label dopuszcza pusty ciąg znaków w models_2.py
+    // Subgraph.label dopuszcza pusty ciąg znaków w models.py
     const label = typeof raw.label === "string" ? raw.label : "";
     const nodeIds = Array.isArray(raw.node_ids)
       ? raw.node_ids.filter((item): item is string => typeof item === "string")

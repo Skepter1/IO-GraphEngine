@@ -28,6 +28,97 @@ def _json_error(message: str, code: str, status: int):
     }), status
 
 
+def _read_code_from_request():
+    if not request.is_json:
+        return None, _json_error(
+            "Content-Type musi być application/json.",
+            "INVALID_CONTENT_TYPE",
+            400,
+        )
+
+    data = request.get_json(silent=True)
+    if data is None:
+        return None, _json_error(
+            "Body musi być poprawnym JSON-em.",
+            "INVALID_JSON",
+            400,
+        )
+    if not isinstance(data, dict):
+        return None, _json_error(
+            "Body musi być obiektem JSON.",
+            "INVALID_REQUEST_BODY",
+            400,
+        )
+    if "code" not in data:
+        return None, _json_error(
+            "Brak wymaganego pola 'code' w żądaniu JSON.",
+            "MISSING_CODE",
+            400,
+        )
+
+    source_code = data["code"]
+    if not isinstance(source_code, str):
+        return None, _json_error(
+            "Pole 'code' musi być ciągiem znaków (string).",
+            "INVALID_CODE_TYPE",
+            400,
+        )
+
+    if len(source_code) > MAX_CODE_LENGTH:
+        return None, _json_error(
+            f"Pole 'code' przekracza limit {MAX_CODE_LENGTH} znaków.",
+            "CODE_TOO_LONG",
+            413,
+        )
+
+    if len(source_code.splitlines()) > MAX_CODE_LINES:
+        return None, _json_error(
+            f"Kod przekracza limit {MAX_CODE_LINES} linii.",
+            "TOO_MANY_LINES",
+            413,
+        )
+
+    return source_code, None
+
+
+def _parser_error_items(exc: DSLSyntaxError) -> list[dict]:
+    errors = getattr(exc, "errors", None)
+    if errors:
+        return [error.to_dict() for error in errors]
+
+    return [{
+        "line": exc.line_num,
+        "column": exc.column,
+        "code": exc.code,
+        "message": exc.message,
+    }]
+
+
+def _validation_error_items(validation) -> list[dict]:
+    return [
+        {
+            "line": None,
+            "column": None,
+            "code": issue.code,
+            "message": issue.message,
+        }
+        for issue in validation.errors
+    ]
+
+
+def _combined_warnings(graph, validation) -> list[dict]:
+    return list(graph.warnings) + [
+        {
+            "line": None,
+            "column": None,
+            "code": issue.code,
+            "message": issue.message,
+            "node_id": issue.node_id,
+        }
+        for issue in validation.warnings
+    ]
+
+
 @app.errorhandler(ModelValidationError)
 def handle_model_validation_error(error):
     return _json_error(
@@ -57,112 +148,69 @@ def health():
 
 @app.route("/api/render", methods=["POST"])
 def render_graph():
-    if not request.is_json:
-        return _json_error(
-            "Content-Type musi być application/json.",
-            "INVALID_CONTENT_TYPE",
-            400,
-        )
-
-    data = request.get_json(silent=True)
-    if data is None:
-        return _json_error(
-            "Body musi być poprawnym JSON-em.",
-            "INVALID_JSON",
-            400,
-        )
-    if not isinstance(data, dict):
-        return _json_error(
-            "Body musi być obiektem JSON.",
-            "INVALID_REQUEST_BODY",
-            400,
-        )
-    if "code" not in data:
-        return _json_error(
-            "Brak wymaganego pola 'code' w żądaniu JSON.",
-            "MISSING_CODE",
-            400,
-        )
-
-    source_code = data["code"]
-    if not isinstance(source_code, str):
-        return _json_error(
-            "Pole 'code' musi być ciągiem znaków (string).",
-            "INVALID_CODE_TYPE",
-            400,
-        )
-
-    if len(source_code) > MAX_CODE_LENGTH:
-        return _json_error(
-            f"Pole 'code' przekracza limit {MAX_CODE_LENGTH} znaków.",
-            "CODE_TOO_LONG",
-            413,
-        )
-
-    if len(source_code.splitlines()) > MAX_CODE_LINES:
-        return _json_error(
-            f"Kod przekracza limit {MAX_CODE_LINES} linii.",
-            "TOO_MANY_LINES",
-            413,
-        )
+    source_code, error_response = _read_code_from_request()
+    if error_response is not None:
+        return error_response
 
     try:
         graph = parse_dsl(source_code)
-        validation = validate(graph)
-
-        if validation.errors:
-            error_items = [
-                {
-                    "line": None,
-                    "column": None,
-                    "code": issue.code,
-                    "message": issue.message,
-                }
-                for issue in validation.errors
-            ]
-            first_error = error_items[0]
-
-            return jsonify({
-                "error": first_error["message"],
-                "line": first_error["line"],
-                "column": first_error["column"],
-                "code": first_error["code"],
-                "errors": error_items,
-            }), 422
-
-        result = graph.to_dict()
-        result["warnings"] = list(graph.warnings) + [
-            {
-                "line": None,
-                "column": None,
-                "code": issue.code,
-                "message": issue.message,
-                "node_id": issue.node_id,
-            }
-            for issue in validation.warnings
-        ]
-
-        # TODO(integration): podpięcie potoku przetwarzania: layout_engine.compute(graph) -> edge_router.route(graph)
-        return jsonify(result), 200
     except DSLSyntaxError as exc:
-        errors = getattr(exc, "errors", None)
-        if errors:
-            error_items = [error.to_dict() for error in errors]
-        else:
-            error_items = [{
-                "line": exc.line_num,
-                "column": exc.column,
-                "code": exc.code,
-                "message": exc.message,
-            }]
+        error_items = _parser_error_items(exc)
+        first_error = error_items[0]
 
         return jsonify({
-            "error": exc.message,
-            "line": exc.line_num,
-            "column": exc.column,
-            "code": exc.code,
+            "error": first_error["message"],
+            "line": first_error["line"],
+            "column": first_error["column"],
+            "code": first_error["code"],
             "errors": error_items,
         }), 422
+
+    validation = validate(graph)
+
+    if validation.errors:
+        error_items = _validation_error_items(validation)
+        first_error = error_items[0]
+
+        return jsonify({
+            "error": first_error["message"],
+            "line": first_error["line"],
+            "column": first_error["column"],
+            "code": first_error["code"],
+            "errors": error_items,
+        }), 422
+
+    result = graph.to_dict()
+    result["warnings"] = _combined_warnings(graph, validation)
+
+    # TODO(integration): podpięcie potoku przetwarzania: layout_engine.compute(graph) -> edge_router.route(graph)
+    return jsonify(result), 200
+
+
+@app.route("/api/validate", methods=["POST"])
+def validate_graph():
+    source_code, error_response = _read_code_from_request()
+    if error_response is not None:
+        return error_response
+
+    try:
+        graph = parse_dsl(source_code)
+    except DSLSyntaxError as exc:
+        return jsonify({
+            "valid": False,
+            "errors": _parser_error_items(exc),
+            "warnings": [],
+        }), 200
+
+    validation = validate(graph)
+    errors = _validation_error_items(validation)
+    warnings = _combined_warnings(graph, validation)
+
+    return jsonify({
+        "valid": len(errors) == 0,
+        "errors": errors,
+        "warnings": warnings,
+    }), 200
 
 
 if __name__ == "__main__":

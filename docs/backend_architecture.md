@@ -11,6 +11,8 @@ Warstwa backendowa odpowiada za przyjęcie kodu źródłowego w języku DSL, ana
 5. **Serializacja wyjściowa:** Konwersja `Graph` do JSON (`to_dict()` + `jsonify()`). Błędy parsera lub walidatora dają `422`, a ostrzeżenia trafiają do odpowiedzi `200`.
 6. **Layout i routing:** Na razie niepodpięte — współrzędne węzłów pozostają zerowe, a `points` puste. Frontend używa wtedy własnego rozmieszczenia awaryjnego.
 
+Ten sam parser i walidator obsługują `POST /api/validate`, który zwraca tylko `valid`, `errors` i `warnings` (bez grafu, layoutu i routingu).
+
 ## 2. Opis struktur danych (`backend/models.py`)
 * **`Node`:** Reprezentuje pojedynczy blok diagramu (`id`, `label`, `shape` z dziedziny `{rect, circle, diamond}`). Przechowuje również pola geometryczne (`x`, `y`, `width`, `height`, `layer`) wypełniane przez silnik układu warstwowego.
 * **`Edge`:** Reprezentuje skierowane połączenie między węzłami (`source`, `target`, `label`) oraz listę punktów załamania `points` wyznaczaną przez moduł trasowania krawędzi.

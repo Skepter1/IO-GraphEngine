@@ -190,3 +190,56 @@ Nieprzewidziany błąd serwera (`500`):
 ```
 
 Katalog kodów błędów znajduje się w `docs/error_codes.md`.
+
+## 3. Walidacja kodu (`POST /api/validate`)
+
+Endpoint przyjmuje taki sam request jak `/api/render` (`{"code": "..."}`, te same limity i błędy `400`/`413`). Nie generuje grafu ani layoutu — zwraca tylko wynik walidacji.
+
+Odpowiedź `200`:
+
+```json
+{
+  "valid": true,
+  "errors": [],
+  "warnings": []
+}
+```
+
+- `valid` jest `true`, gdy `errors` jest puste; ostrzeżenia nie zmieniają `valid` na `false`.
+- Błędy parsera i walidatora są zwracane w `errors` (status nadal `200`).
+- Ostrzeżenia parsera i walidatora są zwracane w `warnings`.
+
+Przykład błędu parsera:
+
+```json
+{
+  "valid": false,
+  "errors": [
+    {
+      "line": 1,
+      "column": 4,
+      "code": "E004",
+      "message": "Nieznany kształt 'triangle'. Dozwolone: circle, diamond, rect."
+    }
+  ],
+  "warnings": []
+}
+```
+
+Przykład ostrzeżenia walidatora:
+
+```json
+{
+  "valid": true,
+  "errors": [],
+  "warnings": [
+    {
+      "line": null,
+      "column": null,
+      "code": "SELF_LOOP",
+      "message": "Węzeł 'a' wskazuje sam na siebie.",
+      "node_id": "a"
+    }
+  ]
+}
+```

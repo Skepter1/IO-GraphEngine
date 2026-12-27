@@ -1,0 +1,295 @@
+openapi: 3.0.3
+info:
+  title: IO GraphEngine API
+  version: 1.0.0
+  description: |
+    Backend API do parsowania, walidacji i renderowania grafów opisanych w języku DSL.
+
+    Endpointy:
+    - `GET /api/health` — sprawdzenie działania backendu,
+    - `POST /api/render` — parsowanie, walidacja i zwrot danych grafu,
+    - `POST /api/validate` — walidacja kodu bez generowania grafu i layoutu.
+servers:
+  - url: http://localhost:5000
+    description: Lokalny backend Flask
+tags:
+  - name: API
+    description: Endpointy aplikacji GraphEngine
+
+paths:
+  /api/health:
+    get:
+      tags: [API]
+      summary: Sprawdzenie stanu backendu
+      responses:
+        '200':
+          description: Backend działa
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HealthResponse'
+
+  /api/render:
+    post:
+      tags: [API]
+      summary: Parsowanie i walidacja kodu DSL oraz zwrot grafu
+      description: |
+        Przyjmuje kod DSL, parsuje go, uruchamia walidator i zwraca dane grafu.
+        Layout i routing nie są jeszcze podpięte — współrzędne węzłów mogą być zerowe,
+        a lista punktów krawędzi pusta.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CodeRequest'
+      responses:
+        '200':
+          description: Poprawny graf, ewentualnie z listą ostrzeżeń
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GraphResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '413':
+          $ref: '#/components/responses/PayloadTooLarge'
+        '422':
+          description: Błąd składni, walidacji lub modelu
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+  /api/validate:
+    post:
+      tags: [API]
+      summary: Walidacja kodu DSL bez generowania grafu
+      description: |
+        Przyjmuje taki sam request jak `/api/render`. Dla poprawnego requestu
+        zwraca status `200` z polem `valid`, listą błędów i listą ostrzeżeń.
+        Błędy parsera i walidatora nie zmieniają statusu HTTP na `422`.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CodeRequest'
+      responses:
+        '200':
+          description: Wynik walidacji kodu
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '413':
+          $ref: '#/components/responses/PayloadTooLarge'
+        '422':
+          description: Błąd modelu danych
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+components:
+  responses:
+    BadRequest:
+      description: Niepoprawny request (Content-Type, JSON, brak code, zły typ code)
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+    PayloadTooLarge:
+      description: Przekroczony limit długości kodu lub liczby linii
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+    InternalError:
+      description: Nieprzewidziany błąd serwera
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+
+  schemas:
+    CodeRequest:
+      type: object
+      required: [code]
+      properties:
+        code:
+          type: string
+          maxLength: 100000
+          description: Kod DSL. Maksymalnie 100 000 znaków i 2 000 linii.
+
+    HealthResponse:
+      type: object
+      required: [status]
+      properties:
+        status:
+          type: string
+          example: ok
+
+    Point:
+      type: object
+      required: [x, y]
+      properties:
+        x:
+          type: number
+          format: double
+        y:
+          type: number
+          format: double
+
+    Node:
+      type: object
+      required: [id, label, shape, x, y, width, height, layer]
+      properties:
+        id:
+          type: string
+        label:
+          type: string
+        shape:
+          type: string
+          enum: [rect, circle, diamond]
+        x:
+          type: number
+          format: double
+        y:
+          type: number
+          format: double
+        width:
+          type: number
+          format: double
+        height:
+          type: number
+          format: double
+        layer:
+          type: integer
+
+    Edge:
+      type: object
+      required: [id, source, target, label, points]
+      properties:
+        id:
+          type: string
+          description: Identyfikator krawędzi w formacie `source->target:label`.
+        source:
+          type: string
+        target:
+          type: string
+        label:
+          type: string
+        points:
+          type: array
+          items:
+            $ref: '#/components/schemas/Point'
+
+    Subgraph:
+      type: object
+      required: [id, label, node_ids]
+      properties:
+        id:
+          type: string
+        label:
+          type: string
+        node_ids:
+          type: array
+          items:
+            type: string
+
+    Warning:
+      type: object
+      required: [line, column, code, message, node_id]
+      properties:
+        line:
+          type: integer
+          nullable: true
+        column:
+          type: integer
+          nullable: true
+        code:
+          type: string
+        message:
+          type: string
+        node_id:
+          type: string
+          nullable: true
+
+    GraphResponse:
+      type: object
+      required: [has_cycle, nodes, edges, subgraphs, warnings]
+      properties:
+        has_cycle:
+          type: boolean
+        nodes:
+          type: array
+          items:
+            $ref: '#/components/schemas/Node'
+        edges:
+          type: array
+          items:
+            $ref: '#/components/schemas/Edge'
+        subgraphs:
+          type: array
+          items:
+            $ref: '#/components/schemas/Subgraph'
+        warnings:
+          type: array
+          items:
+            $ref: '#/components/schemas/Warning'
+
+    ErrorItem:
+      type: object
+      required: [line, column, code, message]
+      properties:
+        line:
+          type: integer
+          nullable: true
+        column:
+          type: integer
+          nullable: true
+        code:
+          type: string
+        message:
+          type: string
+
+    ErrorResponse:
+      type: object
+      required: [error, line, column, code, errors]
+      properties:
+        error:
+          type: string
+        line:
+          type: integer
+          nullable: true
+        column:
+          type: integer
+          nullable: true
+        code:
+          type: string
+        errors:
+          type: array
+          items:
+            $ref: '#/components/schemas/ErrorItem'
+
+    ValidationResponse:
+      type: object
+      required: [valid, errors, warnings]
+      properties:
+        valid:
+          type: boolean
+        errors:
+          type: array
+          items:
+            $ref: '#/components/schemas/ErrorItem'
+        warnings:
+          type: array
+          items:
+            $ref: '#/components/schemas/Warning'

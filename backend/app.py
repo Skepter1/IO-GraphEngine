@@ -2,6 +2,7 @@ from flask import Flask, jsonify, request
 from flask_cors import CORS
 from werkzeug.exceptions import HTTPException
 
+from block_engine import compute
 from models import ModelValidationError
 from parser import parse_dsl, DSLSyntaxError
 from validator import validate
@@ -180,10 +181,11 @@ def render_graph():
             "errors": error_items,
         }), 422
 
+    compute(graph)
+
     result = graph.to_dict()
     result["warnings"] = _combined_warnings(graph, validation)
 
-    # TODO(integration): podpięcie potoku przetwarzania: layout_engine.compute(graph) -> edge_router.route(graph)
     return jsonify(result), 200
 
 

@@ -1,5 +1,8 @@
-from flask import Flask, jsonify, request
+from pathlib import Path
+
+from flask import Flask, jsonify, request, send_from_directory
 from flask_cors import CORS
+from flask_swagger_ui import get_swaggerui_blueprint
 from werkzeug.exceptions import HTTPException
 
 from models import ModelValidationError
@@ -9,8 +12,21 @@ from validator import validate
 MAX_CODE_LENGTH = 100_000
 MAX_CODE_LINES = 2_000
 
+DOCS_DIR = Path(__file__).resolve().parent.parent / "docs"
+SWAGGER_URL = "/api/docs"
+OPENAPI_URL = "/api/openapi.yaml"
+
 app = Flask(__name__)
 CORS(app)
+
+app.register_blueprint(
+    get_swaggerui_blueprint(
+        SWAGGER_URL,
+        OPENAPI_URL,
+        config={"app_name": "IO GraphEngine API"},
+    ),
+    url_prefix=SWAGGER_URL,
+)
 
 
 def _json_error(message: str, code: str, status: int):
@@ -144,6 +160,11 @@ def handle_unexpected_error(error):
 @app.route("/api/health", methods=["GET"])
 def health():
     return jsonify({"status": "ok"}), 200
+
+
+@app.route("/api/openapi.yaml", methods=["GET"])
+def openapi_spec():
+    return send_from_directory(str(DOCS_DIR), "openapi.yaml", mimetype="application/yaml")
 
 
 @app.route("/api/render", methods=["POST"])

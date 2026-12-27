@@ -412,6 +412,26 @@ def test_api_unknown_route_still_returns_404():
     assert response.status_code == 404
 
 
+def test_api_docs_serves_swagger_ui():
+    client = app.test_client()
+
+    response = client.get("/api/docs/")
+
+    assert response.status_code == 200
+    assert "text/html" in response.content_type
+    assert b"swagger-ui" in response.data.lower()
+
+
+def test_api_openapi_spec_is_served():
+    client = app.test_client()
+
+    response = client.get("/api/openapi.yaml")
+
+    assert response.status_code == 200
+    assert "yaml" in response.content_type
+    assert b"openapi: 3.0.3" in response.data
+
+
 def test_api_validate_accepts_valid_graph():
     client = app.test_client()
 

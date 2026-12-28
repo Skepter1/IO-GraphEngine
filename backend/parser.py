@@ -198,6 +198,41 @@ def _unescape_quoted_value(value: str) -> str:
     return "".join(result)
 
 
+def _levenshtein_distance(left: str, right: str) -> int:
+    """Odległość edycyjna Levenshteina między dwoma tekstami."""
+    if len(left) < len(right):
+        left, right = right, left
+
+    previous = list(range(len(right) + 1))
+
+    for i, left_char in enumerate(left, start=1):
+        current = [i]
+        for j, right_char in enumerate(right, start=1):
+            insert_cost = current[j - 1] + 1
+            delete_cost = previous[j] + 1
+            replace_cost = previous[j - 1] + (left_char != right_char)
+            current.append(min(insert_cost, delete_cost, replace_cost))
+        previous = current
+
+    return previous[-1]
+
+
+def _closest_matches(
+    value: str,
+    candidates: set[str] | list[str],
+    limit: int = 3,
+    max_distance: int = 2,
+) -> list[str]:
+    scored = []
+    for candidate in sorted(candidates):
+        distance = _levenshtein_distance(value, candidate)
+        if distance <= max_distance:
+            scored.append((distance, candidate))
+
+    scored.sort()
+    return [candidate for _, candidate in scored[:limit]]
+
+
 def _parse_attributes(
     raw_attrs: str,
     line_num: int,
@@ -374,9 +409,14 @@ def parse_dsl(source_code: str) -> Graph:
 
                 shape = attrs.get("shape", "rect")
                 if shape not in ALLOWED_SHAPES:
+                    allowed = ", ".join(sorted(ALLOWED_SHAPES))
+                    message = f"Nieznany kształt '{shape}'. Dozwolone: {allowed}."
+                    matches = _closest_matches(shape, ALLOWED_SHAPES, limit=1)
+                    if matches:
+                        message += f" Czy chodziło o '{matches[0]}'?"
                     raise DSLSyntaxError(
                         line_num,
-                        f"Nieznany kształt '{shape}'. Dozwolone: {', '.join(sorted(ALLOWED_SHAPES))}",
+                        message,
                         code="E004",
                         column=attr_columns.get("shape", line_column),
                     )

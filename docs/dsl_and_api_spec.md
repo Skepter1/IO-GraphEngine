@@ -1,5 +1,7 @@
 # Specyfikacja języka DSL oraz kontraktu REST API (`[IO GraphEngine]`)
 
+Specyfikacja OpenAPI: `docs/openapi.yaml`. Swagger UI jest dostępny pod `/api/docs` po uruchomieniu backendu.
+
 ## 1. Składnia języka DSL
 * **Komentarze:** Linie zaczynające się od `#` oraz puste linie są ignorowane. Komentarz może też wystąpić na końcu linii, ale tylko poza cudzysłowami, np. `start -> input # komentarz`.
 * **Deklaracja węzła:** `id [shape=kształt, label="Tekst etykiety"]`

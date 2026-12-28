@@ -50,6 +50,33 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/GraphResponse'
+              example:
+                has_cycle: false
+                nodes:
+                  - id: A
+                    label: A
+                    shape: rect
+                    x: 0.0
+                    y: 0.0
+                    width: 120.0
+                    height: 50.0
+                    layer: 0
+                  - id: B
+                    label: B
+                    shape: rect
+                    x: 0.0
+                    y: 0.0
+                    width: 120.0
+                    height: 50.0
+                    layer: 0
+                edges:
+                  - id: "A->B:"
+                    source: A
+                    target: B
+                    label: ""
+                    points: []
+                subgraphs: []
+                warnings: []
         '400':
           $ref: '#/components/responses/BadRequest'
         '413':
@@ -60,6 +87,16 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
+              example:
+                error: "Nieznany kształt 'triangle'. Dozwolone: circle, diamond, rect."
+                line: 1
+                column: 4
+                code: E004
+                errors:
+                  - line: 1
+                    column: 4
+                    code: E004
+                    message: "Nieznany kształt 'triangle'. Dozwolone: circle, diamond, rect."
         '500':
           $ref: '#/components/responses/InternalError'
 
@@ -84,6 +121,14 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ValidationResponse'
+              example:
+                valid: false
+                errors:
+                  - line: 1
+                    column: 4
+                    code: E004
+                    message: "Nieznany kształt 'triangle'. Dozwolone: circle, diamond, rect."
+                warnings: []
         '400':
           $ref: '#/components/responses/BadRequest'
         '413':
@@ -105,18 +150,48 @@ components:
         application/json:
           schema:
             $ref: '#/components/schemas/ErrorResponse'
+          example:
+            error: "Brak wymaganego pola 'code' w żądaniu JSON."
+            line: null
+            column: null
+            code: MISSING_CODE
+            errors:
+              - line: null
+                column: null
+                code: MISSING_CODE
+                message: "Brak wymaganego pola 'code' w żądaniu JSON."
     PayloadTooLarge:
       description: Przekroczony limit długości kodu lub liczby linii
       content:
         application/json:
           schema:
             $ref: '#/components/schemas/ErrorResponse'
+          example:
+            error: "Pole 'code' przekracza limit 100000 znaków."
+            line: null
+            column: null
+            code: CODE_TOO_LONG
+            errors:
+              - line: null
+                column: null
+                code: CODE_TOO_LONG
+                message: "Pole 'code' przekracza limit 100000 znaków."
     InternalError:
       description: Nieprzewidziany błąd serwera
       content:
         application/json:
           schema:
             $ref: '#/components/schemas/ErrorResponse'
+          example:
+            error: "Wewnętrzny błąd serwera."
+            line: null
+            column: null
+            code: INTERNAL_ERROR
+            errors:
+              - line: null
+                column: null
+                code: INTERNAL_ERROR
+                message: "Wewnętrzny błąd serwera."
 
   schemas:
     CodeRequest:
@@ -126,6 +201,7 @@ components:
         code:
           type: string
           maxLength: 100000
+          example: "a -> b"
           description: Kod DSL. Maksymalnie 100 000 znaków i 2 000 linii.
 
     HealthResponse:

@@ -23,27 +23,22 @@ def estimate_height(shape: str) -> float:
     return DIAMOND_HEIGHT if shape == "diamond" else BASE_HEIGHT
 
 
-def assign_layers(graph: Graph) -> None:
-    """Przypisuje warstwy (layer): węzły bez wejść = 0, dalej max(poprz.)+1."""
-    layers: dict[str, int] = {node_id: 0 for node_id in graph.nodes}
-
-    incoming: dict[str, list[str]] = {node_id: [] for node_id in graph.nodes}
+def analyze_connections(graph: Graph) -> dict[str, int]:
+    """Liczy skierowane połączenia wychodzące i przychodzące dla każdego węzła."""
+    scores: dict[str, int] = {node_id: 0 for node_id in graph.nodes}
     for edge in graph.edges:
-        incoming.setdefault(edge.target, []).append(edge.source)
+        scores[edge.source] = scores.get(edge.source, 0) + 1
+        scores[edge.target] = scores.get(edge.target, 0) + 1
+    return scores
 
-    for _ in range(len(graph.nodes)):
-        changed = False
-        for node_id in graph.nodes:
-            for source in incoming.get(node_id, []):
-                candidate = layers[source] + 1
-                if candidate > layers[node_id]:
-                    layers[node_id] = candidate
-                    changed = True
-        if not changed:
-            break
 
-    for node_id, layer in layers.items():
-        graph.nodes[node_id].layer = layer
+def sort_nodes(graph: Graph) -> list[str]:
+    """Sortuje węzły malejąco według liczby skierowanych połączeń."""
+    scores = analyze_connections(graph)
+    return sorted(
+        graph.nodes,
+        key=lambda node_id: (-scores.get(node_id, 0), node_id),
+    )
 
 
 def place_nodes(graph: Graph) -> None:
@@ -73,8 +68,11 @@ def place_nodes(graph: Graph) -> None:
 
 
 def compute(graph: Graph) -> None:
-    """Główna funkcja layoutu — wypełnia geometrię węzłów (x, y, width, height, layer)."""
+    """Generuje bloki w kolejności analizy i zachowuje bezpośrednie połączenia."""
     if not graph.nodes:
         return
-    assign_layers(graph)
+
+    for position, node_id in enumerate(sort_nodes(graph)):
+        graph.nodes[node_id].layer = position
+
     place_nodes(graph)

@@ -13,6 +13,8 @@ Warstwa backendowa odpowiada za przyjęcie kodu źródłowego w języku DSL, ana
 
 Ten sam parser i walidator obsługują `POST /api/validate`, który zwraca tylko `valid`, `errors` i `warnings` (bez grafu, layoutu i routingu).
 
+Dokumentacja API jest generowana ze specyfikacji `docs/openapi.yaml` i dostępna przez Swagger UI pod `/api/docs` oraz jako plik `/api/openapi.yaml`.
+
 ## 2. Opis struktur danych (`backend/models.py`)
 * **`Node`:** Reprezentuje pojedynczy blok diagramu (`id`, `label`, `shape` z dziedziny `{rect, circle, diamond}`). Przechowuje również pola geometryczne (`x`, `y`, `width`, `height`, `layer`) wypełniane przez silnik układu warstwowego.
 * **`Edge`:** Reprezentuje skierowane połączenie między węzłami (`source`, `target`, `label`) oraz listę punktów załamania `points` wyznaczaną przez moduł trasowania krawędzi.

@@ -22,3 +22,18 @@ IO-GraphFlow/
 ├── frontend/             # Aplikacja webowa React + TypeScript + renderer SVG
 ├── docs/                 # Dokumentacja wewnętrzna, schemat architektury, raporty z testów
 └── time-tracking/        # Cotygodniowe zestawienia ewidencji czasu pracy zespołu
+```
+
+## Dokumentacja API
+
+- Swagger UI: `http://localhost:5000/api/docs` (po uruchomieniu backendu),
+- specyfikacja OpenAPI: `docs/openapi.yaml`,
+- specyfikacja DSL i kontraktu REST: `docs/dsl_and_api_spec.md`,
+- katalog kodów błędów: `docs/error_codes.md`,
+- reguły walidatora: `docs/validator_rules.md`.
+
+Weryfikacja specyfikacji OpenAPI:
+
+```powershell
+npx --yes @apidevtools/swagger-cli validate docs/openapi.yaml
+```

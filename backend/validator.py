@@ -1,6 +1,7 @@
 from dataclasses import dataclass, field
 
 from models import Graph
+from parser import _closest_matches
 
 
 MAX_NODES = 500
@@ -108,13 +109,17 @@ def validate(graph: Graph) -> ValidationResult:
 
         for node_id in subgraph.node_ids:
             if node_id not in graph.nodes:
+                message = (
+                    f"Grupa '{subgraph_id}' wskazuje nieistniejący "
+                    f"węzeł '{node_id}'."
+                )
+                matches = _closest_matches(node_id, graph.nodes.keys(), limit=1)
+                if matches:
+                    message += f" Czy chodziło o '{matches[0]}'?"
                 result.errors.append(
                     ValidationIssue(
                         code="SUBGRAPH_UNKNOWN_NODE",
-                        message=(
-                            f"Grupa '{subgraph_id}' wskazuje nieistniejący "
-                            f"węzeł '{node_id}'."
-                        ),
+                        message=message,
                         node_id=node_id,
                     )
                 )

@@ -70,11 +70,15 @@ def _collect_unknown_attributes(
 ) -> None:
     for key in attrs:
         if key not in allowed:
+            message = f"Nieznany atrybut '{key}' w {target}."
+            matches = _closest_matches(key, allowed, limit=1)
+            if matches:
+                message += f" Czy chodziło o '{matches[0]}'?"
             graph.warnings.append({
                 "line": line_num,
                 "column": columns.get(key) if columns else None,
                 "code": "W001",
-                "message": f"Nieznany atrybut '{key}' w {target}.",
+                "message": message,
                 "node_id": None,
             })
 
@@ -237,6 +241,7 @@ def _parse_attributes(
     raw_attrs: str,
     line_num: int,
     base_column: int,
+    allowed_attributes: set[str] | None = None,
 ) -> tuple[Dict[str, str], Dict[str, int]]:
     attrs: Dict[str, str] = {}
     columns: Dict[str, int] = {}
@@ -253,9 +258,18 @@ def _parse_attributes(
 
         match = ATTR_PATTERN.fullmatch(part)
         if not match:
+            message = f"Niepoprawny atrybut: '{part}'"
+            if allowed_attributes:
+                key_match = re.match(r"^([a-zA-Z_]+)", part)
+                if key_match and key_match.group(1) not in allowed_attributes:
+                    matches = _closest_matches(
+                        key_match.group(1), allowed_attributes, limit=1
+                    )
+                    if matches:
+                        message += f". Czy chodziło o '{matches[0]}'?"
             raise DSLSyntaxError(
                 line_num,
-                f"Niepoprawny atrybut: '{part}'",
+                message,
                 code="E003",
                 column=base_column + part_index,
             )
@@ -347,7 +361,10 @@ def parse_dsl(source_code: str) -> Graph:
                     indent + attrs_start + 1 if attrs_start >= 0 else line_column
                 )
                 attrs, attr_columns = _parse_attributes(
-                    raw_attrs, line_num, attrs_base_column
+                    raw_attrs,
+                    line_num,
+                    attrs_base_column,
+                    GROUP_ALLOWED_ATTRIBUTES,
                 )
                 _collect_unknown_attributes(
                     attrs,
@@ -374,7 +391,10 @@ def parse_dsl(source_code: str) -> Graph:
                     indent + attrs_start + 1 if attrs_start >= 0 else line_column
                 )
                 attrs, attr_columns = _parse_attributes(
-                    raw_attrs, line_num, attrs_base_column
+                    raw_attrs,
+                    line_num,
+                    attrs_base_column,
+                    EDGE_ALLOWED_ATTRIBUTES,
                 )
                 _collect_unknown_attributes(
                     attrs,
@@ -396,7 +416,10 @@ def parse_dsl(source_code: str) -> Graph:
                     indent + attrs_start + 1 if attrs_start >= 0 else line_column
                 )
                 attrs, attr_columns = _parse_attributes(
-                    raw_attrs, line_num, attrs_base_column
+                    raw_attrs,
+                    line_num,
+                    attrs_base_column,
+                    NODE_ALLOWED_ATTRIBUTES,
                 )
                 _collect_unknown_attributes(
                     attrs,

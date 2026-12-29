@@ -558,3 +558,247 @@
   border-style: dashed;
   border-color: rgba(245, 158, 11, 0.5);
 }
+
+/* Globalny pasek nawigacji */
+.appNavbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 16px;
+  width: 100%;
+  padding: 10px 16px;
+  box-sizing: border-box;
+  background-color: #0b1120;
+  border: 1px solid #334155;
+  border-radius: 8px;
+}
+
+.navbarBrand {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 700;
+  font-size: 1rem;
+  color: #f3f4f6;
+  white-space: nowrap;
+}
+
+.navbarBrandMark {
+  color: #60a5fa;
+  font-size: 1.15rem;
+}
+
+.navbarTabs {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.navbarTab {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 12px;
+  border-radius: 6px;
+  border: 1px solid transparent;
+  background-color: transparent;
+  color: #cbd5e1;
+  font-size: 0.88rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+
+.navbarTab:hover {
+  background-color: #1e293b;
+  color: #f8fafc;
+}
+
+.navbarTab--active {
+  background-color: #1b2b44;
+  border-color: #60a5fa;
+  color: #f8fafc;
+  font-weight: 600;
+}
+
+.navbarTabCount {
+  font-size: 0.72rem;
+  font-weight: 700;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background-color: rgba(96, 165, 250, 0.18);
+  color: #bae6fd;
+}
+
+/* Wskaźnik statusu API */
+.apiStatusBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  border: 1px solid #334155;
+  background-color: #0f172a;
+  color: #e2e8f0;
+  font-size: 0.8rem;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+
+.apiStatusBtn:hover:not(:disabled) {
+  border-color: #60a5fa;
+  background-color: #1e293b;
+}
+
+.apiStatusBtn:disabled {
+  cursor: wait;
+  opacity: 0.85;
+}
+
+.apiStatusDot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.apiStatusBtn--online {
+  border-color: rgba(34, 197, 94, 0.45);
+  color: #bbf7d0;
+}
+
+.apiStatusBtn--online .apiStatusDot {
+  background-color: #22c55e;
+  box-shadow: 0 0 8px rgba(34, 197, 94, 0.65);
+}
+
+.apiStatusBtn--offline {
+  border-color: rgba(239, 68, 68, 0.5);
+  color: #fecaca;
+}
+
+.apiStatusBtn--offline .apiStatusDot {
+  background-color: #ef4444;
+}
+
+.apiStatusBtn--checking .apiStatusDot {
+  background-color: #f59e0b;
+  animation: apiStatusPulse 1.1s ease-in-out infinite;
+}
+
+@keyframes apiStatusPulse {
+  0%,
+  100% {
+    opacity: 0.35;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+/* Sekcje widoków */
+.viewSection {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  width: 100%;
+}
+
+.viewSection .examplesSection {
+  margin-top: 0;
+  padding: 0 0 2rem;
+}
+
+/* Ściągawka składni */
+.cheatsheetSection {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+  padding-bottom: 2rem;
+}
+
+.cheatsheetHeader {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+.cheatsheetHeading {
+  margin: 0;
+  font-size: 1.5rem;
+  font-weight: 700;
+  color: #f3f4f6;
+}
+
+.cheatsheetSubheading {
+  margin: 0;
+  font-size: 0.92rem;
+  color: #94a3b8;
+}
+
+.cheatsheetGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  gap: 1.25rem;
+  align-items: start;
+}
+
+.cheatsheetCard {
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+  padding: 1rem;
+  background-color: #242b3d;
+  border: 1px solid #3b4660;
+  border-radius: 8px;
+}
+
+.cheatsheetCardTitle {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 600;
+  color: #f3f4f6;
+}
+
+.cheatsheetCardDesc {
+  margin: 0;
+  font-size: 0.88rem;
+  line-height: 1.45;
+  color: #cbd5e1;
+}
+
+.cheatsheetCode {
+  margin: 0;
+  padding: 0.85rem;
+  background-color: #0b1120;
+  border-radius: 6px;
+  color: #93c5fd;
+  font-family: "Fira Code", "Consolas", monospace;
+  font-size: 0.82rem;
+  line-height: 1.5;
+  overflow-x: auto;
+  white-space: pre;
+  text-align: left;
+}
+
+@media (max-width: 768px) {
+  .appNavbar {
+    align-items: stretch;
+  }
+
+  .navbarTabs {
+    order: 3;
+    width: 100%;
+  }
+
+  .navbarTab {
+    flex: 1;
+    justify-content: center;
+    padding: 7px 8px;
+    font-size: 0.82rem;
+  }
+}

@@ -138,9 +138,11 @@ function buildEdges(
   edges: DiagramEdge[],
   positionedNodes: Map<string, PositionedNode>
 ): ComputedEdge[] {
-  let maxHalfWidth = 60;
+  let minX = Infinity;
+  let maxX = -Infinity;
   for (const pos of positionedNodes.values()) {
-    maxHalfWidth = Math.max(maxHalfWidth, pos.width / 2);
+    minX = Math.min(minX, pos.x);
+    maxX = Math.max(maxX, pos.x + pos.width);
   }
 
   let rightLane = 0;
@@ -149,6 +151,24 @@ function buildEdges(
 
   const result: ComputedEdge[] = [];
 
+  const segmentIntersectsNode = (
+    from: Point,
+    to: Point,
+    pos: PositionedNode
+  ): boolean => {
+    const segmentMinX = Math.min(from.x, to.x);
+    const segmentMaxX = Math.max(from.x, to.x);
+    const segmentMinY = Math.min(from.y, to.y);
+    const segmentMaxY = Math.max(from.y, to.y);
+
+    return (
+      segmentMaxX >= pos.x &&
+      segmentMinX <= pos.x + pos.width &&
+      segmentMaxY >= pos.y &&
+      segmentMinY <= pos.y + pos.height
+    );
+  };
+
   edges.forEach((edge, index) => {
     const fromNode = positionedNodes.get(edge.source);
     const toNode = positionedNodes.get(edge.target);
@@ -156,79 +176,92 @@ function buildEdges(
 
     const key = edge.id ?? `${edge.source}-${edge.target}-${index}`;
 
-    if (edge.points.length >= 2) {
-      const mid = computePolylineMidpoint(edge.points);
+    const pushEdge = (points: Point[]) => {
+      const mid = computePolylineMidpoint(points);
       result.push({
         key,
         label: edge.label,
-        points: edge.points,
+        points,
         labelX: mid.x,
         labelY: mid.y,
       });
+    };
+
+    const pathCollides = (points: Point[]): boolean => {
+      for (let pointIndex = 0; pointIndex < points.length - 1; pointIndex += 1) {
+        for (const pos of positionedNodes.values()) {
+          if (pos.node.id === fromNode.node.id || pos.node.id === toNode.node.id) {
+            continue;
+          }
+          if (
+            segmentIntersectsNode(points[pointIndex], points[pointIndex + 1], pos)
+          ) {
+            return true;
+          }
+        }
+      }
+      return false;
+    };
+
+    if (edge.points.length >= 2) {
+      pushEdge(edge.points);
       return;
     }
 
     if (fromNode.node.id === toNode.node.id) {
-      const railX = fromNode.x + fromNode.width + 44 + selfLane * 32;
+      const railX = maxX + 48 + selfLane * 36;
       selfLane += 1;
-      const points: Point[] = [
+      pushEdge([
         { x: fromNode.x + fromNode.width, y: fromNode.cy - 10 },
         { x: railX, y: fromNode.cy - 24 },
         { x: railX, y: fromNode.cy + 24 },
         { x: fromNode.x + fromNode.width, y: fromNode.cy + 10 },
-      ];
-      result.push({
-        key,
-        label: edge.label,
-        points,
-        labelX: railX,
-        labelY: fromNode.cy,
-      });
+      ]);
       return;
     }
 
-    const isAdjacentDown = toNode.index === fromNode.index + 1;
-
-    if (isAdjacentDown) {
-      const startY = fromNode.y + fromNode.height;
-      const endY = toNode.y;
+    const layerDelta = toNode.node.layer - fromNode.node.layer;
+    if (Math.abs(layerDelta) === 1) {
+      const startY = layerDelta > 0 ? fromNode.y + fromNode.height : fromNode.y;
+      const endY = layerDelta > 0 ? toNode.y : toNode.y + toNode.height;
       const points: Point[] = [
         { x: fromNode.cx, y: startY },
         { x: toNode.cx, y: endY },
       ];
-      result.push({
-        key,
-        label: edge.label,
-        points,
-        labelX: (fromNode.cx + toNode.cx) / 2,
-        labelY: (startY + endY - 10) / 2,
-      });
+
+      if (!pathCollides(points)) {
+        pushEdge(points);
+        return;
+      }
+    }
+
+    const buildOuterPoints = (goRight: boolean, lane: number): Point[] => {
+      const railX = goRight
+        ? maxX + 48 + lane * 36
+        : minX - 48 - lane * 36;
+      const startX = goRight ? fromNode.x + fromNode.width : fromNode.x;
+      const endX = goRight ? toNode.x + toNode.width : toNode.x;
+
+      return [
+        { x: startX, y: fromNode.cy },
+        { x: railX, y: fromNode.cy },
+        { x: railX, y: toNode.cy },
+        { x: endX, y: toNode.cy },
+      ];
+    };
+
+    const preferredGoRight = toNode.index > fromNode.index;
+    const preferredLane = preferredGoRight ? rightLane++ : leftLane++;
+    const preferredPoints = buildOuterPoints(preferredGoRight, preferredLane);
+
+    if (!pathCollides(preferredPoints)) {
+      pushEdge(preferredPoints);
       return;
     }
 
-    const goRight = toNode.index > fromNode.index;
-    const lane = goRight ? rightLane++ : leftLane++;
-    const railX = goRight
-      ? maxHalfWidth + 48 + lane * 36
-      : -(maxHalfWidth + 48 + lane * 36);
-
-    const startX = goRight ? fromNode.x + fromNode.width : fromNode.x;
-    const endX = goRight ? toNode.x + toNode.width : toNode.x;
-
-    const points: Point[] = [
-      { x: startX, y: fromNode.cy },
-      { x: railX, y: fromNode.cy },
-      { x: railX, y: toNode.cy },
-      { x: endX, y: toNode.cy },
-    ];
-
-    result.push({
-      key,
-      label: edge.label,
-      points,
-      labelX: railX,
-      labelY: (fromNode.cy + toNode.cy) / 2,
-    });
+    const alternateGoRight = !preferredGoRight;
+    const alternateLane = alternateGoRight ? rightLane++ : leftLane++;
+    pushEdge(buildOuterPoints(alternateGoRight, alternateLane));
   });
 
   return result;

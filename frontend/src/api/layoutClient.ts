@@ -350,3 +350,35 @@ export async function renderDiagram(
     warnings: extractWarnings(graph.warnings),
   };
 }
+
+export async function checkApiHealth(
+  options?: RenderDiagramOptions
+): Promise<boolean> {
+  let response: Response;
+
+  try {
+    response = await fetch(`${API_BASE_URL}/api/health`, {
+      method: "GET",
+      signal: options?.signal,
+    });
+  } catch (err) {
+    if (isAbortError(err, options?.signal)) {
+      throw err;
+    }
+    return false;
+  }
+
+  if (!response.ok) {
+    return false;
+  }
+
+  try {
+    const data: unknown = await response.json();
+    return isRecord(data) && data.status === "ok";
+  } catch (err) {
+    if (isAbortError(err, options?.signal)) {
+      throw err;
+    }
+    return false;
+  }
+}

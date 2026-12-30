@@ -1,15 +1,24 @@
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import "./App.css";
 import type { GraphLayoutResponse } from "./types/diagram";
-import { LayoutClientError, renderDiagram } from "./api/layoutClient";
+import {
+  checkApiHealth,
+  LayoutClientError,
+  renderDiagram,
+} from "./api/layoutClient";
+import { DIAGRAM_EXAMPLES } from "./data/examples";
+import Navbar, { type ApiStatus, type AppView } from "./components/Navbar";
 import DiagramCanvas from "./components/DiagramCanvas";
 import ExamplesGrid from "./components/ExamplesGrid";
+import SyntaxCheatsheet from "./components/SyntaxCheatsheet";
 import SyntaxErrorBanner from "./components/SyntaxErrorBanner";
 import WarningsBanner from "./components/WarningsBanner";
 import CodeEditor from "./components/CodeEditor";
 
 const EDITOR_LINE_HEIGHT_PX = 22;
 const REQUEST_TIMEOUT_MS = 10_000;
+const HEALTH_TIMEOUT_MS = 4_000;
+const HEALTH_POLL_INTERVAL_MS = 30_000;
 const TIMEOUT_ABORT_REASON = "timeout";
 
 function normalizeLineEndings(text: string): string {
@@ -17,6 +26,9 @@ function normalizeLineEndings(text: string): string {
 }
 
 export default function App() {
+  const [activeView, setActiveView] = useState<AppView>("workspace");
+  const [apiStatus, setApiStatus] = useState<ApiStatus>("checking");
+
   const [source, setSource] = useState("");
   const [status, setStatus] = useState("Gotowe");
   const [isLoading, setIsLoading] = useState<boolean>(false);
@@ -26,12 +38,67 @@ export default function App() {
 
   const textareaRef = useRef<HTMLTextAreaElement | null>(null);
   const abortControllerRef = useRef<AbortController | null>(null);
+  const healthAbortRef = useRef<AbortController | null>(null);
+
+const checkHealth = useCallback(async () => {
+    healthAbortRef.current?.abort();
+    const controller = new AbortController();
+    healthAbortRef.current = controller;
+
+    const timeoutId = window.setTimeout(() => {
+      controller.abort(TIMEOUT_ABORT_REASON);
+    }, HEALTH_TIMEOUT_MS);
+
+    try {
+      const isHealthy = await checkApiHealth({ signal: controller.signal });
+      if (healthAbortRef.current !== controller) {
+        return;
+      }
+      setApiStatus(isHealthy ? "online" : "offline");
+    } catch {
+      if (controller.signal.aborted) {
+        if (
+          healthAbortRef.current === controller &&
+          controller.signal.reason === TIMEOUT_ABORT_REASON
+        ) {
+          setApiStatus("offline");
+        }
+        return;
+      }
+      if (healthAbortRef.current === controller) {
+        setApiStatus("offline");
+      }
+    } finally {
+      window.clearTimeout(timeoutId);
+      if (healthAbortRef.current === controller) {
+        healthAbortRef.current = null;
+      }
+    }
+  }, []);
+
+  function handleManualHealthCheck() {
+    setApiStatus("checking");
+    void checkHealth();
+  }
 
   useEffect(() => {
+    const initialTimeoutId = window.setTimeout(() => {
+      void checkHealth();
+    }, 0);
+
+    const intervalId = window.setInterval(() => {
+      if (document.visibilityState === "visible") {
+        void checkHealth();
+      }
+    }, HEALTH_POLL_INTERVAL_MS);
+
     return () => {
+      window.clearTimeout(initialTimeoutId);
+      window.clearInterval(intervalId);
+      healthAbortRef.current?.abort();
       abortControllerRef.current?.abort();
     };
-  }, []);
+  }, [checkHealth]);
 
   async function handleGenerate(codeOverride?: string) {
     const codeToRender = normalizeLineEndings(codeOverride ?? source);
@@ -58,6 +125,7 @@ export default function App() {
         return;
       }
 
+      setApiStatus("online");
       setDiagram(result);
       setStatus(
         `Wygenerowano: ${result.nodes.length} węzłów, ${result.edges.length} krawędzi`
@@ -68,6 +136,7 @@ export default function App() {
           abortControllerRef.current === controller &&
           controller.signal.reason === TIMEOUT_ABORT_REASON
         ) {
+          setApiStatus("offline");
           setDiagram(null);
           setIsDirty(false);
           setStatus("Przekroczono czas");
@@ -89,6 +158,9 @@ export default function App() {
       setIsDirty(false);
 
       if (err instanceof LayoutClientError) {
+        if (err.kind === "network") {
+          setApiStatus("offline");
+        }
         setError(err);
         setStatus(err.code === "EMPTY_INPUT" ? "Brak kodu" : "Błąd");
       } else {
@@ -141,8 +213,9 @@ export default function App() {
 
   function handleSelectExample(code: string) {
     const normalized = normalizeLineEndings(code);
+    setActiveView("workspace");
     setSource(normalized);
-    handleGenerate(normalized);
+    void handleGenerate(normalized);
     window.scrollTo({ top: 0, behavior: "smooth" });
   }
 
@@ -201,56 +274,77 @@ export default function App() {
 
   return (
     <div className="mainContainer">
-      <nav className="editorNav" aria-label="Nawigacja edytora">
-        <div className="editorNavLeft">
-          <span className="editorTitle">Edytor schematu</span>
-          <span className="editorStatus">{status}</span>
-        </div>
-
-        <div className="editorNavActions">
-          <button
-            type="button"
-            className="secondaryBtn"
-            disabled={isLoading}
-            onClick={handleClear}
-          >
-            Wyczyść
-          </button>
-          <button
-            type="button"
-            className="primaryBtn"
-            disabled={isLoading}
-            onClick={() => handleGenerate()}
-          >
-            {isLoading ? "Generowanie..." : "Generuj schemat"}
-          </button>
-        </div>
-      </nav>
-
-      <SyntaxErrorBanner error={error} onJumpToLine={handleJumpToLine} />
-      <WarningsBanner
-        warnings={warnings}
-        onJumpToLine={isDirty ? undefined : handleJumpToLine}
-        isStale={isDirty}
+      <Navbar
+        activeView={activeView}
+        onChangeView={setActiveView}
+        apiStatus={apiStatus}
+        onCheckApiHealth={handleManualHealthCheck}
+        examplesCount={DIAGRAM_EXAMPLES.length}
       />
 
-      <div className="panelsRow">
-        <div className="textContainer">
-          <CodeEditor
-            value={source}
-            onChange={handleSourceChange}
-            errorLines={errorLines}
-            warningLines={warningLines}
-            disabled={isLoading}
-            textareaRef={textareaRef}
-          />
-        </div>
-        <div className="svgContainer">
-          <DiagramCanvas diagram={diagram} />
-        </div>
-      </div>
+      {activeView === "workspace" && (
+        <main className="viewSection">
+          <div className="editorNav" aria-label="Akcje edytora">
+            <div className="editorNavLeft">
+              <span className="editorTitle">Edytor schematu</span>
+              <span className="editorStatus">{status}</span>
+            </div>
 
-      <ExamplesGrid onSelectExample={handleSelectExample} />
+            <div className="editorNavActions">
+              <button
+                type="button"
+                className="secondaryBtn"
+                onClick={handleClear}
+              >
+                Wyczyść
+              </button>
+              <button
+                type="button"
+                className="primaryBtn"
+                disabled={isLoading}
+                onClick={() => void handleGenerate()}
+              >
+                {isLoading ? "Generowanie..." : "Generuj schemat"}
+              </button>
+            </div>
+          </div>
+
+          <SyntaxErrorBanner error={error} onJumpToLine={handleJumpToLine} />
+          <WarningsBanner
+            warnings={warnings}
+            onJumpToLine={isDirty ? undefined : handleJumpToLine}
+            isStale={isDirty}
+          />
+
+          <div className="panelsRow">
+            <div className="textContainer">
+              <CodeEditor
+                value={source}
+                onChange={handleSourceChange}
+                errorLines={errorLines}
+                warningLines={warningLines}
+                disabled={isLoading}
+                textareaRef={textareaRef}
+              />
+            </div>
+            <div className="svgContainer">
+              <DiagramCanvas diagram={diagram} />
+            </div>
+          </div>
+        </main>
+      )}
+
+      {activeView === "examples" && (
+        <main className="viewSection">
+          <ExamplesGrid onSelectExample={handleSelectExample} />
+        </main>
+      )}
+
+      {activeView === "cheatsheet" && (
+        <main className="viewSection">
+          <SyntaxCheatsheet />
+        </main>
+      )}
     </div>
   );
 }

@@ -1,3 +1,5 @@
+from collections import deque
+
 from models import Graph
 
 # --- Stałe układu (parametry do dostrojenia) ---
@@ -11,7 +13,7 @@ PADDING = 32.0  # zapas na etykietę
 
 
 def estimate_width(label: str, shape: str) -> float:
-    """Szacuje szerokość bloku na podstawie długości etykiety."""
+    """Szacuje szerokość bloku; dłuższy tekst zwiększa szerokość."""
     text_width = len(label) * CHAR_WIDTH + PADDING
     if shape == "diamond":
         return max(BASE_WIDTH, text_width * 1.45)
@@ -32,24 +34,61 @@ def analyze_connections(graph: Graph) -> dict[str, int]:
     return scores
 
 
-def sort_nodes(graph: Graph) -> list[str]:
-    """Sortuje węzły malejąco według liczby skierowanych połączeń."""
+def assign_hierarchy(graph: Graph) -> None:
+    """Przypisuje hierarchię warstw od węzłów bez wejść."""
     scores = analyze_connections(graph)
-    return sorted(
-        graph.nodes,
-        key=lambda node_id: (-scores.get(node_id, 0), node_id),
-    )
+    outgoing: dict[str, list[str]] = {node_id: [] for node_id in graph.nodes}
+    incoming: dict[str, list[str]] = {node_id: [] for node_id in graph.nodes}
+
+    for edge in graph.edges:
+        outgoing[edge.source].append(edge.target)
+        incoming[edge.target].append(edge.source)
+
+    def order_key(node_id: str) -> tuple[int, str]:
+        return (-scores.get(node_id, 0), node_id)
+
+    for node_id in outgoing:
+        outgoing[node_id].sort(key=order_key)
+
+    layers: dict[str, int] = {}
+    queue: deque[str] = deque()
+
+    roots = [node_id for node_id in graph.nodes if not incoming[node_id]]
+    roots.sort(key=order_key)
+    for root in roots:
+        layers[root] = 0
+        queue.append(root)
+
+    while len(layers) < len(graph.nodes):
+        if not queue:
+            remaining = [node_id for node_id in graph.nodes if node_id not in layers]
+            remaining.sort(key=order_key)
+            start = remaining[0]
+            layers[start] = 0
+            queue.append(start)
+
+        node_id = queue.popleft()
+        for target in outgoing.get(node_id, []):
+            if target in layers:
+                continue
+            layers[target] = layers[node_id] + 1
+            queue.append(target)
+
+    for node_id, layer in layers.items():
+        graph.nodes[node_id].layer = layer
 
 
 def place_nodes(graph: Graph) -> None:
     """Ustawia x/y oraz width/height; bloki w warstwie wyśrodkowane na osi X."""
+    scores = analyze_connections(graph)
     by_layer: dict[int, list[str]] = {}
     for node_id, node in graph.nodes.items():
         by_layer.setdefault(node.layer, []).append(node_id)
 
     y_cursor = 0.0
     for layer in sorted(by_layer):
-        nodes_in_row = [graph.nodes[nid] for nid in sorted(by_layer[layer])]
+        nodes_in_row = [graph.nodes[nid] for nid in by_layer[layer]]
+        nodes_in_row.sort(key=lambda node: (-scores.get(node.id, 0), node.id))
 
         for node in nodes_in_row:
             node.width = estimate_width(node.label or node.id, node.shape)
@@ -68,11 +107,9 @@ def place_nodes(graph: Graph) -> None:
 
 
 def compute(graph: Graph) -> None:
-    """Generuje bloki w kolejności analizy i zachowuje bezpośrednie połączenia."""
+    """Generuje bloki hierarchicznie i zachowuje bezpośrednie połączenia."""
     if not graph.nodes:
         return
 
-    for position, node_id in enumerate(sort_nodes(graph)):
-        graph.nodes[node_id].layer = position
-
+    assign_hierarchy(graph)
     place_nodes(graph)

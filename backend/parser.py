@@ -70,11 +70,15 @@ def _collect_unknown_attributes(
 ) -> None:
     for key in attrs:
         if key not in allowed:
+            message = f"Nieznany atrybut '{key}' w {target}."
+            matches = _closest_matches(key, allowed, limit=1)
+            if matches:
+                message += f" Czy chodziło o '{matches[0]}'?"
             graph.warnings.append({
                 "line": line_num,
                 "column": columns.get(key) if columns else None,
                 "code": "W001",
-                "message": f"Nieznany atrybut '{key}' w {target}.",
+                "message": message,
                 "node_id": None,
             })
 
@@ -198,10 +202,46 @@ def _unescape_quoted_value(value: str) -> str:
     return "".join(result)
 
 
+def _levenshtein_distance(left: str, right: str) -> int:
+    """Odległość edycyjna Levenshteina między dwoma tekstami."""
+    if len(left) < len(right):
+        left, right = right, left
+
+    previous = list(range(len(right) + 1))
+
+    for i, left_char in enumerate(left, start=1):
+        current = [i]
+        for j, right_char in enumerate(right, start=1):
+            insert_cost = current[j - 1] + 1
+            delete_cost = previous[j] + 1
+            replace_cost = previous[j - 1] + (left_char != right_char)
+            current.append(min(insert_cost, delete_cost, replace_cost))
+        previous = current
+
+    return previous[-1]
+
+
+def _closest_matches(
+    value: str,
+    candidates: set[str] | list[str],
+    limit: int = 3,
+    max_distance: int = 2,
+) -> list[str]:
+    scored = []
+    for candidate in sorted(candidates):
+        distance = _levenshtein_distance(value, candidate)
+        if distance <= max_distance:
+            scored.append((distance, candidate))
+
+    scored.sort()
+    return [candidate for _, candidate in scored[:limit]]
+
+
 def _parse_attributes(
     raw_attrs: str,
     line_num: int,
     base_column: int,
+    allowed_attributes: set[str] | None = None,
 ) -> tuple[Dict[str, str], Dict[str, int]]:
     attrs: Dict[str, str] = {}
     columns: Dict[str, int] = {}
@@ -218,9 +258,18 @@ def _parse_attributes(
 
         match = ATTR_PATTERN.fullmatch(part)
         if not match:
+            message = f"Niepoprawny atrybut: '{part}'"
+            if allowed_attributes:
+                key_match = re.match(r"^([a-zA-Z_]+)", part)
+                if key_match and key_match.group(1) not in allowed_attributes:
+                    matches = _closest_matches(
+                        key_match.group(1), allowed_attributes, limit=1
+                    )
+                    if matches:
+                        message += f". Czy chodziło o '{matches[0]}'?"
             raise DSLSyntaxError(
                 line_num,
-                f"Niepoprawny atrybut: '{part}'",
+                message,
                 code="E003",
                 column=base_column + part_index,
             )
@@ -312,7 +361,10 @@ def parse_dsl(source_code: str) -> Graph:
                     indent + attrs_start + 1 if attrs_start >= 0 else line_column
                 )
                 attrs, attr_columns = _parse_attributes(
-                    raw_attrs, line_num, attrs_base_column
+                    raw_attrs,
+                    line_num,
+                    attrs_base_column,
+                    GROUP_ALLOWED_ATTRIBUTES,
                 )
                 _collect_unknown_attributes(
                     attrs,
@@ -339,7 +391,10 @@ def parse_dsl(source_code: str) -> Graph:
                     indent + attrs_start + 1 if attrs_start >= 0 else line_column
                 )
                 attrs, attr_columns = _parse_attributes(
-                    raw_attrs, line_num, attrs_base_column
+                    raw_attrs,
+                    line_num,
+                    attrs_base_column,
+                    EDGE_ALLOWED_ATTRIBUTES,
                 )
                 _collect_unknown_attributes(
                     attrs,
@@ -361,7 +416,10 @@ def parse_dsl(source_code: str) -> Graph:
                     indent + attrs_start + 1 if attrs_start >= 0 else line_column
                 )
                 attrs, attr_columns = _parse_attributes(
-                    raw_attrs, line_num, attrs_base_column
+                    raw_attrs,
+                    line_num,
+                    attrs_base_column,
+                    NODE_ALLOWED_ATTRIBUTES,
                 )
                 _collect_unknown_attributes(
                     attrs,
@@ -374,9 +432,14 @@ def parse_dsl(source_code: str) -> Graph:
 
                 shape = attrs.get("shape", "rect")
                 if shape not in ALLOWED_SHAPES:
+                    allowed = ", ".join(sorted(ALLOWED_SHAPES))
+                    message = f"Nieznany kształt '{shape}'. Dozwolone: {allowed}."
+                    matches = _closest_matches(shape, ALLOWED_SHAPES, limit=1)
+                    if matches:
+                        message += f" Czy chodziło o '{matches[0]}'?"
                     raise DSLSyntaxError(
                         line_num,
-                        f"Nieznany kształt '{shape}'. Dozwolone: {', '.join(sorted(ALLOWED_SHAPES))}",
+                        message,
                         code="E004",
                         column=attr_columns.get("shape", line_column),
                     )

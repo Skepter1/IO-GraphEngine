@@ -4,6 +4,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from models import Edge, Graph, Node, Subgraph
+from parser import parse_dsl
 from validator import MAX_LABEL_LENGTH, MAX_NODES, validate
 
 
@@ -238,6 +239,28 @@ def test_subgraphs_with_distinct_nodes_are_valid():
     assert result.valid is True
     assert result.errors == []
     assert result.warnings == []
+
+
+def test_subgraph_unknown_node_suggests_closest_node_id():
+    graph = parse_dsl("start [shape=circle]\ngroup backend {\nstartt\n}")
+
+    result = validate(graph)
+
+    assert result.valid is False
+    assert [error.code for error in result.errors] == ["SUBGRAPH_UNKNOWN_NODE"]
+    assert "startt" in result.errors[0].message
+    assert "Czy chodziło o 'start'?" in result.errors[0].message
+
+
+def test_subgraph_unknown_node_without_close_match_has_no_suggestion():
+    graph = Graph()
+    graph.add_node(Node(id="api", label="API"))
+    graph.add_subgraph(Subgraph(id="backend", node_ids=["missing"]))
+
+    result = validate(graph)
+
+    assert result.valid is False
+    assert "Czy chodziło o" not in result.errors[0].message
 
 
 

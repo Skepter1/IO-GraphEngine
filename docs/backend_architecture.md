@@ -27,3 +27,5 @@ Parser zbiera błędy z kolejnych linii i zgłasza `DSLSyntaxErrors` z listą ob
 Walidator nie rzuca wyjątków — zwraca `ValidationResult`. Błędy walidatora dają `422` (z `line` i `column` równymi `null`), a ostrzeżenia parsera i walidatora są łączone w odpowiedzi `200` w polu `warnings`.
 
 Globalne handlery w `app.py` mapują `ModelValidationError` na `422`, a nieprzewidziane wyjątki na `500` z JSON-em. Request jest ograniczony do 100 000 znaków i 2 000 linii.
+
+Komunikaty parsera i walidatora mogą zawierać sugestie literówek (`Czy chodziło o '...'?`) wyznaczane na podstawie odległości Levenshteina.

@@ -5,7 +5,13 @@ import pytest
 # Dodanie katalogu backend do ścieżki importów
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from parser import DSLSyntaxError, DSLSyntaxErrors, parse_dsl
+from parser import (
+    DSLSyntaxError,
+    DSLSyntaxErrors,
+    _closest_matches,
+    _levenshtein_distance,
+    parse_dsl,
+)
 
 def test_parse_valid_dsl_with_comments_and_attributes():
     code = """
@@ -537,3 +543,115 @@ def test_parse_node_named_group_still_works():
     graph = parse_dsl("group [shape=circle]")
 
     assert graph.nodes["group"].shape == "circle"
+
+
+@pytest.mark.parametrize(
+    "left, right, expected",
+    [
+        ("", "", 0),
+        ("cat", "cut", 1),
+        ("dimond", "diamond", 1),
+        ("kitten", "sitting", 3),
+        ("", "abc", 3),
+    ],
+)
+def test_levenshtein_distance(left, right, expected):
+    assert _levenshtein_distance(left, right) == expected
+
+
+def test_closest_matches_returns_nearest_candidates():
+    matches = _closest_matches(
+        "dimond", {"rect", "circle", "diamond"}, limit=2
+    )
+
+    assert matches == ["diamond"]
+
+
+def test_closest_matches_respects_limit_and_max_distance():
+    assert _closest_matches("bar", {"baz", "car", "foo"}, limit=2) == [
+        "baz",
+        "car",
+    ]
+    assert _closest_matches("triangle", {"rect", "circle", "diamond"}) == []
+
+
+@pytest.mark.parametrize(
+    "shape, expected",
+    [
+        ("circel", "circle"),
+        ("dimond", "diamond"),
+        ("Rect", "rect"),
+    ],
+)
+def test_parse_unknown_shape_suggests_closest_shape(shape, expected):
+    with pytest.raises(DSLSyntaxErrors) as exc_info:
+        parse_dsl(f"a [shape={shape}]")
+
+    error = exc_info.value.errors[0]
+    assert error.code == "E004"
+    assert f"Czy chodziło o '{expected}'?" in error.message
+
+
+def test_parse_unknown_shape_without_close_match_has_no_suggestion():
+    with pytest.raises(DSLSyntaxErrors) as exc_info:
+        parse_dsl("a [shape=triangle]")
+
+    assert "Czy chodziło o" not in exc_info.value.errors[0].message
+
+
+@pytest.mark.parametrize(
+    "code, expected_message",
+    [
+        (
+            'a [labl="Start"]',
+            "Nieznany atrybut 'labl' w węźle 'a'. Czy chodziło o 'label'?",
+        ),
+        (
+            'a -> b [labl="Tak"]',
+            "Nieznany atrybut 'labl' w krawędzi 'a -> b'. Czy chodziło o 'label'?",
+        ),
+        (
+            'group backend [labl="Backend"] {\na\n}',
+            "Nieznany atrybut 'labl' w grupie 'backend'. Czy chodziło o 'label'?",
+        ),
+    ],
+)
+def test_parse_unknown_attribute_suggests_closest_attribute(
+    code, expected_message
+):
+    graph = parse_dsl(code)
+
+    assert len(graph.warnings) == 1
+    assert graph.warnings[0]["code"] == "W001"
+    assert graph.warnings[0]["message"] == expected_message
+
+
+def test_parse_unknown_shape_attribute_suggests_shape():
+    graph = parse_dsl("a [shap=circle]")
+
+    assert graph.warnings[0]["message"] == (
+        "Nieznany atrybut 'shap' w węźle 'a'. Czy chodziło o 'shape'?"
+    )
+
+
+def test_parse_malformed_attribute_suggests_closest_attribute():
+    with pytest.raises(DSLSyntaxErrors) as exc_info:
+        parse_dsl('a [labl "Start"]')
+
+    error = exc_info.value.errors[0]
+    assert error.code == "E003"
+    assert "Czy chodziło o 'label'?" in error.message
+
+
+def test_parse_malformed_known_attribute_has_no_suggestion():
+    with pytest.raises(DSLSyntaxErrors) as exc_info:
+        parse_dsl("a [label=bez spacji]")
+
+    assert "Czy chodziło o" not in exc_info.value.errors[0].message
+
+
+def test_parse_similar_valid_node_ids_do_not_warn():
+    graph = parse_dsl("n1 [shape=circle]\nn2 [shape=circle]\nn1 -> n2")
+
+    assert graph.warnings == []
+    assert list(graph.nodes) == ["n1", "n2"]

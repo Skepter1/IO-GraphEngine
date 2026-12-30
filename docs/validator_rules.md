@@ -29,11 +29,13 @@ Kody błędów są nazwami reguł, np. `SELF_LOOP`. Komunikat zawsze pozostaje o
 
 | Kod | Opis | Poziom |
 |---|---|---|
-| `SUBGRAPH_UNKNOWN_NODE` | Grupa wskazuje węzeł, którego nie ma w grafie | `error` |
+| `SUBGRAPH_UNKNOWN_NODE` | Grupa wskazuje węzeł, którego nie ma w grafie (z opcjonalną sugestią najbliższego ID) | `error` |
 | `SUBGRAPH_CONFLICT` | Węzeł należy do dwóch grup | `error` |
 | `SUBGRAPH_EMPTY` | Grupa nie zawiera żadnych węzłów | `warning` |
 
 Grupy są wyłączne — jeden węzeł może należeć maksymalnie do jednej grupy.
+
+Dla `SUBGRAPH_UNKNOWN_NODE` walidator dopisuje sugestię `Czy chodziło o '...'?`, jeśli w grafie istnieje węzeł o ID w odległości Levenshteina co najwyżej 2 (np. `startt` → `start`).
 
 ## 5. Reguły odłożone
 

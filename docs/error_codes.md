@@ -11,7 +11,9 @@ Kody błędów są zwracane w polu `code` w odpowiedzi `422` oraz w każdym elem
 | `E005` | `error` | Węzeł zadeklarowany więcej niż raz | `a [label="X"]` + `a [label="Y"]` |
 | `E006` | `error` | Niepoprawna składnia lub struktura grupy | niezamknięty blok `group` |
 | `E007` | `error` | Grupa o tym ID została zadeklarowana więcej niż raz | dwa bloki `group backend` |
-| `W001` | `warning` | Nieznany atrybut węzła lub krawędzi | `a [color=red]` |
+| `W001` | `warning` | Nieznany atrybut węzła, krawędzi lub grupy | `a [color=red]` |
+
+Komunikaty błędów `E003`, `E004`, ostrzeżenia `W001` oraz błędu walidatora `SUBGRAPH_UNKNOWN_NODE` mogą zawierać dopisek `Czy chodziło o '...'?` z najbliższą sugestią wyznaczoną na podstawie odległości Levenshteina (maksymalna odległość 2, maksymalnie jedna sugestia).
 
 ## Kody błędów API
 

@@ -37,6 +37,17 @@ cond -> end  [label="Nie"]
 proc -> end
 ```
 
+### Sugestie literówek (Levenshtein)
+
+Parser i walidator dopisują do komunikatu sugestię `Czy chodziło o '...'?`, jeśli istnieje kandydat o odległości Levenshteina co najwyżej 2. W komunikacie podawana jest maksymalnie jedna najbliższa sugestia.
+
+* **Kształty (`E004`):** `a [shape=dimond]` → `Nieznany kształt 'dimond'. Dozwolone: circle, diamond, rect. Czy chodziło o 'diamond'?`
+* **Nieznane atrybuty (`W001`):** `a [labl="Start"]` → `Nieznany atrybut 'labl' w węźle 'a'. Czy chodziło o 'label'?`
+* **Niepoprawny zapis atrybutu (`E003`):** `a [labl "Start"]` → `Niepoprawny atrybut: 'labl "Start"'. Czy chodziło o 'label'?`
+* **ID węzła w grupie (`SUBGRAPH_UNKNOWN_NODE`):** grupa wskazująca `startt`, gdy w grafie istnieje `start` → `Grupa 'backend' wskazuje nieistniejący węzeł 'startt'. Czy chodziło o 'start'?`
+
+Jeśli żaden kandydat nie jest wystarczająco blisko, komunikat pozostaje bez sugestii (np. `triangle` albo `color`).
+
 ## 2. Kontrakt REST API (`POST /api/render`)
 
 ### Request (Frontend -> Backend)

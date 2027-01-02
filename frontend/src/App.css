@@ -1,3 +1,210 @@
+/* Tokeny motywów */
+:root,
+[data-theme="dark"] {
+  color-scheme: dark;
+
+  --bg-page: #0f172a;
+  --bg-navbar: #0b1120;
+  --bg-surface: #23395b;
+  --bg-card: #242b3d;
+  --bg-code: #0b1120;
+  --bg-canvas: #0f172a;
+  --bg-gutter: #0b1120;
+  --bg-control: #1b2b44;
+  --bg-control-hover: #2c4368;
+  --bg-tab-hover: #1e293b;
+  --bg-pill: #1e293b;
+  --bg-pill-hover: #334155;
+
+  --border-default: #334155;
+  --border-card: #3b4660;
+  --border-nav: #406e8e;
+  --border-control: #475569;
+  --border-subtle: #1e293b;
+  --border-divider: rgba(255, 255, 255, 0.12);
+
+  --text-primary: #f3f4f6;
+  --text-strong: #f8fafc;
+  --text-secondary: #cbd5e1;
+  --text-muted: #94a3b8;
+  --text-line-num: #64748b;
+  --text-code: #93c5fd;
+
+  --accent: #3b82f6;
+  --accent-hover: #2563eb;
+  --accent-border: #60a5fa;
+  --accent-text: #ffffff;
+
+  --tag-bg: rgba(56, 189, 248, 0.16);
+  --tag-border: rgba(56, 189, 248, 0.4);
+  --tag-text: #bae6fd;
+
+  --tab-count-bg: rgba(96, 165, 250, 0.18);
+  --tab-count-text: #bae6fd;
+
+  --status-bg: #0f172a;
+  --status-online-bg: #0f172a;
+  --status-online-border: rgba(34, 197, 94, 0.45);
+  --status-online-text: #bbf7d0;
+  --status-online-dot: #22c55e;
+  --status-online-glow: rgba(34, 197, 94, 0.65);
+
+  --status-offline-bg: #0f172a;
+  --status-offline-border: rgba(239, 68, 68, 0.5);
+  --status-offline-text: #fecaca;
+  --status-offline-dot: #ef4444;
+  --status-checking-dot: #f59e0b;
+
+  --err-bg: rgba(239, 68, 68, 0.12);
+  --err-border: #ef4444;
+  --err-text: #fecaca;
+  --err-badge-bg: rgba(239, 68, 68, 0.25);
+  --err-line-bg: rgba(239, 68, 68, 0.18);
+  --err-num-bg: rgba(239, 68, 68, 0.28);
+  --err-num-text: #fca5a5;
+
+  --warn-bg: rgba(245, 158, 11, 0.1);
+  --warn-border: rgba(245, 158, 11, 0.65);
+  --warn-text: #fde68a;
+  --warn-detail-text: #fef3c7;
+  --warn-badge-bg: rgba(245, 158, 11, 0.22);
+  --warn-code-bg: rgba(15, 23, 42, 0.65);
+  --warn-code-border: rgba(245, 158, 11, 0.4);
+  --warn-divider: rgba(253, 230, 138, 0.18);
+  --warn-line-bg: rgba(245, 158, 11, 0.14);
+  --warn-num-bg: rgba(245, 158, 11, 0.22);
+  --warn-num-text: #fcd34d;
+  --warn-line-hover: #fcd34d;
+  --warn-card-border: rgba(245, 158, 11, 0.5);
+  --warn-tag-bg: rgba(245, 158, 11, 0.18);
+  --warn-tag-border: rgba(245, 158, 11, 0.55);
+
+  --val-bg: rgba(249, 115, 22, 0.12);
+  --val-border: #f97316;
+  --val-text: #fed7aa;
+  --val-badge-bg: rgba(249, 115, 22, 0.25);
+
+  --code-tag-bg: rgba(15, 23, 42, 0.65);
+  --code-tag-border: rgba(148, 163, 184, 0.35);
+  --code-tag-text: #f8fafc;
+
+  --card-shadow: rgba(0, 0, 0, 0.25);
+
+  /* Tokeny płótna SVG */
+  --svg-node-fill: #1b2b44;
+  --svg-node-stroke: #60a5fa;
+  --svg-node-text: #f3f4f6;
+  --svg-edge-stroke: #cbd5e1;
+  --svg-edge-label-bg: #0f172a;
+  --svg-edge-label-text: #e2e8f0;
+}
+
+[data-theme="light"] {
+  color-scheme: light;
+
+  --bg-page: #f1f5f9;
+  --bg-navbar: #ffffff;
+  --bg-surface: #ffffff;
+  --bg-card: #ffffff;
+  --bg-code: #f8fafc;
+  --bg-canvas: #ffffff;
+  --bg-gutter: #f1f5f9;
+  --bg-control: #e2e8f0;
+  --bg-control-hover: #cbd5e1;
+  --bg-tab-hover: #e2e8f0;
+  --bg-pill: #f1f5f9;
+  --bg-pill-hover: #e2e8f0;
+
+  --border-default: #cbd5e1;
+  --border-card: #cbd5e1;
+  --border-nav: #cbd5e1;
+  --border-control: #94a3b8;
+  --border-subtle: #e2e8f0;
+  --border-divider: rgba(15, 23, 42, 0.12);
+
+  --text-primary: #0f172a;
+  --text-strong: #0f172a;
+  --text-secondary: #334155;
+  --text-muted: #475569;
+  --text-line-num: #64748b;
+  --text-code: #1d4ed8;
+
+  --accent: #2563eb;
+  --accent-hover: #1d4ed8;
+  --accent-border: #2563eb;
+  --accent-text: #ffffff;
+
+  --tag-bg: #e0f2fe;
+  --tag-border: #7dd3fc;
+  --tag-text: #0369a1;
+
+  --tab-count-bg: #dbeafe;
+  --tab-count-text: #1d4ed8;
+
+  --status-bg: #ffffff;
+  --status-online-bg: #f0fdf4;
+  --status-online-border: #86efac;
+  --status-online-text: #166534;
+  --status-online-dot: #16a34a;
+  --status-online-glow: rgba(22, 163, 74, 0.45);
+
+  --status-offline-bg: #fef2f2;
+  --status-offline-border: #fca5a5;
+  --status-offline-text: #991b1b;
+  --status-offline-dot: #dc2626;
+  --status-checking-dot: #d97706;
+
+  --err-bg: #fef2f2;
+  --err-border: #dc2626;
+  --err-text: #991b1b;
+  --err-badge-bg: #fee2e2;
+  --err-line-bg: rgba(220, 38, 38, 0.12);
+  --err-num-bg: rgba(220, 38, 38, 0.16);
+  --err-num-text: #b91c1c;
+
+  --warn-bg: #fffbeb;
+  --warn-border: #d97706;
+  --warn-text: #92400e;
+  --warn-detail-text: #78350f;
+  --warn-badge-bg: #fef3c7;
+  --warn-code-bg: #fef3c7;
+  --warn-code-border: #f59e0b;
+  --warn-divider: rgba(180, 83, 9, 0.2);
+  --warn-line-bg: rgba(217, 119, 6, 0.12);
+  --warn-num-bg: rgba(217, 119, 6, 0.18);
+  --warn-num-text: #b45309;
+  --warn-line-hover: #d97706;
+  --warn-card-border: #f59e0b;
+  --warn-tag-bg: #fef3c7;
+  --warn-tag-border: #f59e0b;
+
+  --val-bg: #fff7ed;
+  --val-border: #ea580c;
+  --val-text: #9a3412;
+  --val-badge-bg: #ffedd5;
+
+  --code-tag-bg: #f1f5f9;
+  --code-tag-border: #cbd5e1;
+  --code-tag-text: #0f172a;
+
+  --card-shadow: rgba(15, 23, 42, 0.12);
+
+  /* Tokeny płótna SVG */
+  --svg-node-fill: #eff6ff;
+  --svg-node-stroke: #2563eb;
+  --svg-node-text: #0f172a;
+  --svg-edge-stroke: #475569;
+  --svg-edge-label-bg: #ffffff;
+  --svg-edge-label-text: #1e293b;
+}
+
+body {
+  margin: 0;
+  background-color: var(--bg-page);
+  color: var(--text-primary);
+  transition: background-color 0.2s ease, color 0.2s ease;
+}
+
 .mainContainer {
   display: flex;
   flex-direction: column;
@@ -10,555 +217,6 @@
   font-family: inherit;
 }
 
-.editorNav {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  width: 100%;
-  padding: 10px 14px;
-  box-sizing: border-box;
-  background-color: #23395b;
-  border: 1px solid #406E8E;
-  border-radius: 6px;
-}
-
-.editorNavLeft,
-.editorNavActions {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  flex-wrap: wrap;
-}
-
-.editorTitle {
-  font-weight: 600;
-  font-size: 15px;
-}
-
-.editorStatus {
-  font-size: 13px;
-  opacity: 0.85;
-}
-
-.editorNav button {
-  padding: 7px 14px;
-  border-radius: 5px;
-  border: 1px solid #406E8E;
-  font-size: 13px;
-  cursor: pointer;
-}
-
-.primaryBtn {
-  background-color: #3b82f6;
-  color: #fff;
-  border-color: #3b82f6;
-}
-
-.secondaryBtn {
-  background-color: transparent;
-  color: inherit;
-}
-
-.panelsRow {
-  display: flex;
-  gap: 16px;
-  width: 100%;
-}
-
-.svgContainer,
-.textContainer {
-  width: 50%;
-  height: 630px;
-  box-sizing: border-box;
-  border: 1px solid #334155;
-  border-radius: 8px;
-  background-color: #0f172a;
-  overflow: hidden;
-}
-
-.textContainer:focus-within {
-  border-color: #60a5fa;
-}
-
-.svgContainer {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 12px;
-}
-
-.svgContainer svg {
-  display: block;
-  width: 100%;
-  height: 100%;
-}
-
-.canvasPlaceholder {
-  color: #94a3b8;
-  font-size: 0.95rem;
-  text-align: center;
-  padding: 1rem;
-}
-
-@media (max-width: 768px) {
-  .panelsRow {
-    flex-direction: column;
-  }
-
-  .svgContainer,
-  .textContainer {
-    width: 100%;
-    height: 320px;
-  }
-}
-
-/* kafelki */
-
-.examplesSection {
-  margin-top: 2rem;
-  padding: 0 1.5rem 2.5rem;
-}
-
-.examplesHeading {
-  font-size: 1.5rem;
-  font-weight: 700;
-  color: #f3f4f6;
-  margin-bottom: 1.25rem;
-}
-
-.examplesGrid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
-  gap: 1.25rem;
-  align-items: start;
-}
-
-.exampleCard {
-  background-color: #242b3d;
-  border: 1px solid #3b4660;
-  border-radius: 8px;
-  padding: 1rem;
-  cursor: pointer;
-  transition: border-color 0.2s ease, transform 0.15s ease, box-shadow 0.2s ease;
-}
-
-.exampleCard:hover {
-  border-color: #60a5fa;
-  transform: translateY(-2px);
-  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.25);
-}
-
-.exampleCardHeader {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.75rem;
-  margin-bottom: 0.75rem;
-}
-
-.exampleCardTitle {
-  margin: 0;
-  font-size: 1rem;
-  font-weight: 600;
-  color: #f3f4f6;
-}
-
-.copyButton {
-  background-color: #1b2b44;
-  color: #cbd5e1;
-  border: 1px solid #475569;
-  border-radius: 5px;
-  padding: 0.25rem 0.6rem;
-  font-size: 0.75rem;
-  cursor: pointer;
-  transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
-}
-
-.copyButton:hover {
-  background-color: #2c4368;
-  border-color: #60a5fa;
-  color: #ffffff;
-}
-
-.exampleCodeBlock {
-  margin: 0;
-  padding: 0.85rem;
-  background-color: #0b1120;
-  border-radius: 6px;
-  color: #93c5fd;
-  font-family: "Fira Code", "Consolas", monospace;
-  font-size: 0.82rem;
-  line-height: 1.5;
-  overflow-x: auto;
-  text-align: left;
-  white-space: pre;
-}
-
-.errorBanner {
-  display: flex;
-  flex-direction: column;
-  gap: 0.4rem;
-  padding: 0.85rem 1rem;
-  margin-bottom: 1rem;
-  border-radius: 8px;
-  background-color: rgba(239, 68, 68, 0.12);
-  border: 1px solid #ef4444;
-  color: #fecaca;
-}
-
-.error-banner--network,
-.error-banner--server {
-  background-color: rgba(245, 158, 11, 0.12);
-  border-color: #f59e0b;
-  color: #fde68a;
-}
-
-.errorBannerHeader {
-  display: flex;
-  align-items: center;
-  gap: 0.6rem;
-}
-
-.errorBannerBadge {
-  font-size: 0.75rem;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
-  padding: 0.15rem 0.5rem;
-  border-radius: 4px;
-  background-color: rgba(239, 68, 68, 0.25);
-}
-
-.errorLineTag,
-.errorLineBtn {
-  font-size: 0.8rem;
-  font-weight: 600;
-  padding: 0.15rem 0.55rem;
-  border-radius: 4px;
-  background-color: #1e293b;
-  color: #f8fafc;
-  border: 1px solid #475569;
-}
-
-.errorLineBtn {
-  cursor: pointer;
-}
-
-.errorLineBtn:hover {
-  border-color: #93c5fd;
-  background-color: #334155;
-}
-
-.errorBannerMessage {
-  margin: 0;
-  font-size: 0.95rem;
-  font-weight: 500;
-}
-
-.errorBannerHint {
-  margin: 0;
-  font-size: 0.85rem;
-  color: #cbd5e1;
-}
-
-.error-banner--validation {
-  background-color: rgba(249, 115, 22, 0.12);
-  border-color: #f97316;
-  color: #fed7aa;
-}
-
-.error-banner--validation .errorBannerBadge {
-  background-color: rgba(249, 115, 22, 0.25);
-}
-
-.errorCountTag {
-  font-size: 0.78rem;
-  color: #e2e8f0;
-  opacity: 0.9;
-}
-
-.errorList {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 0.65rem;
-}
-
-.errorListItem {
-  display: flex;
-  flex-direction: column;
-  gap: 0.25rem;
-}
-
-.errorListItem + .errorListItem {
-  padding-top: 0.65rem;
-  border-top: 1px solid rgba(255, 255, 255, 0.12);
-}
-
-.errorItemMeta {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 0.45rem;
-}
-
-.errorCodeTag {
-  font-family: "Fira Code", "Consolas", monospace;
-  font-size: 0.75rem;
-  font-weight: 700;
-  padding: 0.12rem 0.45rem;
-  border-radius: 4px;
-  background-color: rgba(15, 23, 42, 0.65);
-  border: 1px solid rgba(148, 163, 184, 0.35);
-  color: #f8fafc;
-}
-
-.codeEditor {
-  display: flex;
-  width: 100%;
-  height: 100%;
-  min-height: 280px;
-  box-sizing: border-box;
-  background-color: #0f172a;
-  border: none;
-  border-radius: 0;
-  overflow: hidden;
-}
-
-.codeEditorBody {
-  position: relative;
-  flex: 1;
-  overflow: hidden;
-}
-
-.codeEditorTextarea {
-  position: relative;
-  z-index: 1;
-  width: 100%;
-  height: 100%;
-  margin: 0;
-  padding: 12px;
-  border: none;
-  outline: none;
-  resize: none;
-  background: transparent;
-  color: #f3f4f6;
-  font-family: "Fira Code", "Consolas", monospace;
-  font-size: 14px;
-  line-height: 22px; 
-  white-space: pre;
-  overflow: auto;
-  box-sizing: border-box;
-}
-
-.codeEditorGutter {
-  min-width: 46px;
-  flex-shrink: 0;
-  background-color: #0b1120;
-  border-right: 1px solid #1e293b;
-  overflow: hidden;
-  user-select: none;
-}
-
-.codeEditorGutterInner {
-  padding-top: 12px; 
-  padding-bottom: 32px;
-}
-
-.codeEditorLineNum {
-  height: 22px;
-  line-height: 22px;
-  padding-left: 8px;
-  padding-right: 10px;
-  text-align: right;
-  font-family: "Fira Code", "Consolas", monospace;
-  font-size: 14px;
-  font-variant-numeric: tabular-nums;
-  color: #64748b;
-}
-
-.codeEditorLineNum--error {
-  background-color: rgba(239, 68, 68, 0.28);
-  color: #fca5a5;
-  font-weight: 700;
-}
-
-.codeEditorLineNum--warning {
-  background-color: rgba(245, 158, 11, 0.22);
-  color: #fcd34d;
-  font-weight: 600;
-}
-
-.codeEditorLineHighlight {
-  position: absolute;
-  left: 0;
-  right: 0;
-  pointer-events: none;
-  z-index: 0;
-}
-
-.codeEditorLineHighlight--error {
-  background-color: rgba(239, 68, 68, 0.18);
-  border-left: 3px solid #ef4444;
-}
-
-.codeEditorLineHighlight--warning {
-  background-color: rgba(245, 158, 11, 0.14);
-  border-left: 3px solid #f59e0b;
-}
-
-.warningsBanner {
-  display: flex;
-  flex-direction: column;
-  gap: 0.45rem;
-  padding: 0.75rem 1rem;
-  margin-bottom: 1rem;
-  border-radius: 8px;
-  background-color: rgba(245, 158, 11, 0.1);
-  border: 1px solid rgba(245, 158, 11, 0.65);
-  color: #fde68a;
-}
-
-.warningsBannerHeader {
-  display: flex;
-  align-items: center;
-  gap: 0.6rem;
-}
-
-.warningsBannerBadge {
-  font-size: 0.75rem;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
-  padding: 0.15rem 0.5rem;
-  border-radius: 4px;
-  background-color: rgba(245, 158, 11, 0.22);
-}
-
-.warningsCountTag {
-  font-size: 0.78rem;
-  color: #fef3c7;
-  opacity: 0.9;
-}
-
-.warningsList {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 0.55rem;
-}
-
-.warningsListItem {
-  display: flex;
-  flex-direction: column;
-  gap: 0.2rem;
-}
-
-.warningsListItem + .warningsListItem {
-  padding-top: 0.55rem;
-  border-top: 1px solid rgba(253, 230, 138, 0.18);
-}
-
-.warningsItemMeta {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 0.45rem;
-}
-
-.warningCodeTag {
-  font-family: "Fira Code", "Consolas", monospace;
-  font-size: 0.75rem;
-  font-weight: 700;
-  padding: 0.12rem 0.45rem;
-  border-radius: 4px;
-  background-color: rgba(15, 23, 42, 0.65);
-  border: 1px solid rgba(245, 158, 11, 0.4);
-  color: #fef3c7;
-}
-
-.warningTypeLabel {
-  font-size: 0.82rem;
-  font-weight: 600;
-}
-
-.warningLineTag,
-.warningLineBtn,
-.warningNodeTag {
-  font-size: 0.78rem;
-  font-weight: 600;
-  padding: 0.12rem 0.5rem;
-  border-radius: 4px;
-  background-color: #1e293b;
-  color: #f8fafc;
-  border: 1px solid #475569;
-}
-
-.warningLineBtn {
-  cursor: pointer;
-}
-
-.warningLineBtn:hover {
-  border-color: #fcd34d;
-  background-color: #334155;
-}
-
-.warningsBannerMessage {
-  margin: 0;
-  font-size: 0.9rem;
-  color: #fef3c7;
-}
-
-.warningsBanner--stale {
-  opacity: 0.78;
-  border-style: dashed;
-}
-
-.warningsStaleTag {
-  font-size: 0.76rem;
-  font-style: italic;
-  color: #fde68a;
-  opacity: 0.9;
-}
-
-.exampleCardTitleGroup {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 0.45rem;
-  min-width: 0;
-}
-
-.exampleCardTag {
-  font-size: 0.72rem;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
-  padding: 0.14rem 0.45rem;
-  border-radius: 4px;
-  background-color: rgba(56, 189, 248, 0.16);
-  border: 1px solid rgba(56, 189, 248, 0.4);
-  color: #bae6fd;
-  white-space: nowrap;
-}
-
-.exampleCardTag--warning {
-  background-color: rgba(245, 158, 11, 0.18);
-  border-color: rgba(245, 158, 11, 0.55);
-  color: #fde68a;
-}
-
-.exampleCard--warning {
-  border-style: dashed;
-  border-color: rgba(245, 158, 11, 0.5);
-}
-
 /* Globalny pasek nawigacji */
 .appNavbar {
   display: flex;
@@ -569,8 +227,8 @@
   width: 100%;
   padding: 10px 16px;
   box-sizing: border-box;
-  background-color: #0b1120;
-  border: 1px solid #334155;
+  background-color: var(--bg-navbar);
+  border: 1px solid var(--border-default);
   border-radius: 8px;
 }
 
@@ -580,12 +238,12 @@
   gap: 8px;
   font-weight: 700;
   font-size: 1rem;
-  color: #f3f4f6;
+  color: var(--text-primary);
   white-space: nowrap;
 }
 
 .navbarBrandMark {
-  color: #60a5fa;
+  color: var(--accent-border);
   font-size: 1.15rem;
 }
 
@@ -604,7 +262,7 @@
   border-radius: 6px;
   border: 1px solid transparent;
   background-color: transparent;
-  color: #cbd5e1;
+  color: var(--text-secondary);
   font-size: 0.88rem;
   font-weight: 500;
   cursor: pointer;
@@ -612,14 +270,14 @@
 }
 
 .navbarTab:hover {
-  background-color: #1e293b;
-  color: #f8fafc;
+  background-color: var(--bg-tab-hover);
+  color: var(--text-strong);
 }
 
 .navbarTab--active {
-  background-color: #1b2b44;
-  border-color: #60a5fa;
-  color: #f8fafc;
+  background-color: var(--bg-control);
+  border-color: var(--accent-border);
+  color: var(--text-strong);
   font-weight: 600;
 }
 
@@ -628,8 +286,36 @@
   font-weight: 700;
   padding: 1px 6px;
   border-radius: 999px;
-  background-color: rgba(96, 165, 250, 0.18);
-  color: #bae6fd;
+  background-color: var(--tab-count-bg);
+  color: var(--tab-count-text);
+}
+
+.navbarActions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.themeToggleBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 11px;
+  border-radius: 999px;
+  border: 1px solid var(--border-default);
+  background-color: var(--status-bg);
+  color: var(--text-primary);
+  font-size: 0.8rem;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+
+.themeToggleBtn:hover {
+  border-color: var(--accent-border);
+  background-color: var(--bg-tab-hover);
 }
 
 /* Wskaźnik statusu API */
@@ -639,9 +325,9 @@
   gap: 8px;
   padding: 6px 12px;
   border-radius: 999px;
-  border: 1px solid #334155;
-  background-color: #0f172a;
-  color: #e2e8f0;
+  border: 1px solid var(--border-default);
+  background-color: var(--status-bg);
+  color: var(--text-primary);
   font-size: 0.8rem;
   font-weight: 600;
   cursor: pointer;
@@ -650,8 +336,8 @@
 }
 
 .apiStatusBtn:hover:not(:disabled) {
-  border-color: #60a5fa;
-  background-color: #1e293b;
+  border-color: var(--accent-border);
+  background-color: var(--bg-tab-hover);
 }
 
 .apiStatusBtn:disabled {
@@ -667,26 +353,28 @@
 }
 
 .apiStatusBtn--online {
-  border-color: rgba(34, 197, 94, 0.45);
-  color: #bbf7d0;
+  background-color: var(--status-online-bg);
+  border-color: var(--status-online-border);
+  color: var(--status-online-text);
 }
 
 .apiStatusBtn--online .apiStatusDot {
-  background-color: #22c55e;
-  box-shadow: 0 0 8px rgba(34, 197, 94, 0.65);
+  background-color: var(--status-online-dot);
+  box-shadow: 0 0 8px var(--status-online-glow);
 }
 
 .apiStatusBtn--offline {
-  border-color: rgba(239, 68, 68, 0.5);
-  color: #fecaca;
+  background-color: var(--status-offline-bg);
+  border-color: var(--status-offline-border);
+  color: var(--status-offline-text);
 }
 
 .apiStatusBtn--offline .apiStatusDot {
-  background-color: #ef4444;
+  background-color: var(--status-offline-dot);
 }
 
 .apiStatusBtn--checking .apiStatusDot {
-  background-color: #f59e0b;
+  background-color: var(--status-checking-dot);
   animation: apiStatusPulse 1.1s ease-in-out infinite;
 }
 
@@ -713,6 +401,581 @@
   padding: 0 0 2rem;
 }
 
+/* Pasek akcji edytora */
+.editorNav {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  padding: 10px 14px;
+  box-sizing: border-box;
+  background-color: var(--bg-surface);
+  border: 1px solid var(--border-nav);
+  border-radius: 6px;
+}
+
+.editorNavLeft,
+.editorNavActions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.editorTitle {
+  font-weight: 600;
+  font-size: 15px;
+  color: var(--text-primary);
+}
+
+.editorStatus {
+  font-size: 13px;
+  color: var(--text-secondary);
+}
+
+.editorNav button {
+  padding: 7px 14px;
+  border-radius: 5px;
+  border: 1px solid var(--border-nav);
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.editorNav button:disabled {
+  opacity: 0.65;
+  cursor: not-allowed;
+}
+
+.primaryBtn {
+  background-color: var(--accent);
+  color: var(--accent-text);
+  border-color: var(--accent);
+}
+
+.primaryBtn:hover:not(:disabled) {
+  background-color: var(--accent-hover);
+  border-color: var(--accent-hover);
+}
+
+.secondaryBtn {
+  background-color: transparent;
+  color: var(--text-primary);
+}
+
+.secondaryBtn:hover:not(:disabled) {
+  background-color: var(--bg-tab-hover);
+}
+
+/* Panele edytora i płótna SVG */
+.panelsRow {
+  display: flex;
+  gap: 16px;
+  width: 100%;
+}
+
+.svgContainer,
+.textContainer {
+  width: 50%;
+  height: 630px;
+  box-sizing: border-box;
+  border: 1px solid var(--border-default);
+  border-radius: 8px;
+  background-color: var(--bg-canvas);
+  overflow: hidden;
+}
+
+.textContainer:focus-within {
+  border-color: var(--accent-border);
+}
+
+.svgContainer {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 12px;
+}
+
+.svgContainer svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.canvasPlaceholder {
+  color: var(--text-muted);
+  font-size: 0.95rem;
+  text-align: center;
+  padding: 1rem;
+  max-width: 380px;
+}
+
+.canvasPlaceholderTitle {
+  margin: 0 0 0.35rem;
+  color: var(--text-primary);
+  font-weight: 600;
+}
+
+.canvasPlaceholderMeta {
+  margin: 0;
+  font-size: 0.85rem;
+  color: var(--text-muted);
+}
+
+/* Edytor kodu */
+.codeEditor {
+  display: flex;
+  width: 100%;
+  height: 100%;
+  min-height: 280px;
+  box-sizing: border-box;
+  background-color: var(--bg-canvas);
+  border: none;
+  border-radius: 0;
+  overflow: hidden;
+}
+
+.codeEditorBody {
+  position: relative;
+  flex: 1;
+  overflow: hidden;
+}
+
+.codeEditorTextarea {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  padding: 12px;
+  border: none;
+  outline: none;
+  resize: none;
+  background: transparent;
+  color: var(--text-primary);
+  font-family: "Fira Code", "Consolas", monospace;
+  font-size: 14px;
+  line-height: 22px;
+  white-space: pre;
+  overflow: auto;
+  box-sizing: border-box;
+}
+
+.codeEditorGutter {
+  min-width: 46px;
+  flex-shrink: 0;
+  background-color: var(--bg-gutter);
+  border-right: 1px solid var(--border-subtle);
+  overflow: hidden;
+  user-select: none;
+}
+
+.codeEditorGutterInner {
+  padding-top: 12px;
+  padding-bottom: 32px;
+}
+
+.codeEditorLineNum {
+  height: 22px;
+  line-height: 22px;
+  padding-left: 8px;
+  padding-right: 10px;
+  text-align: right;
+  font-family: "Fira Code", "Consolas", monospace;
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-line-num);
+}
+
+.codeEditorLineNum--error {
+  background-color: var(--err-num-bg);
+  color: var(--err-num-text);
+  font-weight: 700;
+}
+
+.codeEditorLineNum--warning {
+  background-color: var(--warn-num-bg);
+  color: var(--warn-num-text);
+  font-weight: 600;
+}
+
+.codeEditorLineHighlight {
+  position: absolute;
+  left: 0;
+  right: 0;
+  pointer-events: none;
+  z-index: 0;
+}
+
+.codeEditorLineHighlight--error {
+  background-color: var(--err-line-bg);
+  border-left: 3px solid var(--err-border);
+}
+
+.codeEditorLineHighlight--warning {
+  background-color: var(--warn-line-bg);
+  border-left: 3px solid var(--warn-border);
+}
+
+/* Baner błędów */
+.errorBanner {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  padding: 0.85rem 1rem;
+  border-radius: 8px;
+  background-color: var(--err-bg);
+  border: 1px solid var(--err-border);
+  color: var(--err-text);
+}
+
+.error-banner--network,
+.error-banner--server {
+  background-color: var(--warn-bg);
+  border-color: var(--warn-border);
+  color: var(--warn-text);
+}
+
+.error-banner--network .errorBannerBadge,
+.error-banner--server .errorBannerBadge {
+  background-color: var(--warn-badge-bg);
+}
+
+.errorBannerHeader {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+.errorBannerBadge {
+  font-size: 0.75rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  padding: 0.15rem 0.5rem;
+  border-radius: 4px;
+  background-color: var(--err-badge-bg);
+}
+
+.errorLineTag,
+.errorLineBtn {
+  font-size: 0.8rem;
+  font-weight: 600;
+  padding: 0.15rem 0.55rem;
+  border-radius: 4px;
+  background-color: var(--bg-pill);
+  color: var(--text-strong);
+  border: 1px solid var(--border-control);
+}
+
+.errorLineBtn {
+  cursor: pointer;
+}
+
+.errorLineBtn:hover {
+  border-color: var(--accent-border);
+  background-color: var(--bg-pill-hover);
+}
+
+.errorBannerMessage {
+  margin: 0;
+  font-size: 0.95rem;
+  font-weight: 500;
+}
+
+.errorBannerHint {
+  margin: 0;
+  font-size: 0.85rem;
+  color: var(--text-secondary);
+}
+
+.error-banner--validation {
+  background-color: var(--val-bg);
+  border-color: var(--val-border);
+  color: var(--val-text);
+}
+
+.error-banner--validation .errorBannerBadge {
+  background-color: var(--val-badge-bg);
+}
+
+.errorCountTag {
+  font-size: 0.78rem;
+  color: var(--text-secondary);
+}
+
+.errorList {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+}
+
+.errorListItem {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.errorListItem + .errorListItem {
+  padding-top: 0.65rem;
+  border-top: 1px solid var(--border-divider);
+}
+
+.errorItemMeta {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+}
+
+.errorCodeTag {
+  font-family: "Fira Code", "Consolas", monospace;
+  font-size: 0.75rem;
+  font-weight: 700;
+  padding: 0.12rem 0.45rem;
+  border-radius: 4px;
+  background-color: var(--code-tag-bg);
+  border: 1px solid var(--code-tag-border);
+  color: var(--code-tag-text);
+}
+
+/* Baner ostrzeżeń */
+.warningsBanner {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+  padding: 0.75rem 1rem;
+  border-radius: 8px;
+  background-color: var(--warn-bg);
+  border: 1px solid var(--warn-border);
+  color: var(--warn-text);
+}
+
+.warningsBannerHeader {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+}
+
+.warningsBannerBadge {
+  font-size: 0.75rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  padding: 0.15rem 0.5rem;
+  border-radius: 4px;
+  background-color: var(--warn-badge-bg);
+}
+
+.warningsCountTag {
+  font-size: 0.78rem;
+  color: var(--warn-detail-text);
+  opacity: 0.9;
+}
+
+.warningsList {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+}
+
+.warningsListItem {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+}
+
+.warningsListItem + .warningsListItem {
+  padding-top: 0.55rem;
+  border-top: 1px solid var(--warn-divider);
+}
+
+.warningsItemMeta {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+}
+
+.warningCodeTag {
+  font-family: "Fira Code", "Consolas", monospace;
+  font-size: 0.75rem;
+  font-weight: 700;
+  padding: 0.12rem 0.45rem;
+  border-radius: 4px;
+  background-color: var(--warn-code-bg);
+  border: 1px solid var(--warn-code-border);
+  color: var(--warn-detail-text);
+}
+
+.warningTypeLabel {
+  font-size: 0.82rem;
+  font-weight: 600;
+}
+
+.warningLineTag,
+.warningLineBtn,
+.warningNodeTag {
+  font-size: 0.78rem;
+  font-weight: 600;
+  padding: 0.12rem 0.5rem;
+  border-radius: 4px;
+  background-color: var(--bg-pill);
+  color: var(--text-strong);
+  border: 1px solid var(--border-control);
+}
+
+.warningLineBtn {
+  cursor: pointer;
+}
+
+.warningLineBtn:hover {
+  border-color: var(--warn-line-hover);
+  background-color: var(--bg-pill-hover);
+}
+
+.warningsBannerMessage {
+  margin: 0;
+  font-size: 0.9rem;
+  color: var(--warn-detail-text);
+}
+
+.warningsBanner--stale {
+  opacity: 0.78;
+  border-style: dashed;
+}
+
+.warningsStaleTag {
+  font-size: 0.76rem;
+  font-style: italic;
+  color: var(--warn-text);
+  opacity: 0.9;
+}
+
+/* Galeria przykładów */
+.examplesSection {
+  margin-top: 2rem;
+  padding: 0 1.5rem 2.5rem;
+}
+
+.examplesHeading {
+  font-size: 1.5rem;
+  font-weight: 700;
+  color: var(--text-primary);
+  margin-bottom: 1.25rem;
+}
+
+.examplesGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
+  gap: 1.25rem;
+  align-items: start;
+}
+
+.exampleCard {
+  background-color: var(--bg-card);
+  border: 1px solid var(--border-card);
+  border-radius: 8px;
+  padding: 1rem;
+  cursor: pointer;
+  transition: border-color 0.2s ease, transform 0.15s ease, box-shadow 0.2s ease;
+}
+
+.exampleCard:hover {
+  border-color: var(--accent-border);
+  transform: translateY(-2px);
+  box-shadow: 0 6px 18px var(--card-shadow);
+}
+
+.exampleCardHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-bottom: 0.75rem;
+}
+
+.exampleCardTitleGroup {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+  min-width: 0;
+}
+
+.exampleCardTitle {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.exampleCardTag {
+  font-size: 0.72rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  padding: 0.14rem 0.45rem;
+  border-radius: 4px;
+  background-color: var(--tag-bg);
+  border: 1px solid var(--tag-border);
+  color: var(--tag-text);
+  white-space: nowrap;
+}
+
+.exampleCardTag--warning {
+  background-color: var(--warn-tag-bg);
+  border-color: var(--warn-tag-border);
+  color: var(--warn-text);
+}
+
+.exampleCard--warning {
+  border-style: dashed;
+  border-color: var(--warn-card-border);
+}
+
+.copyButton {
+  background-color: var(--bg-control);
+  color: var(--text-secondary);
+  border: 1px solid var(--border-control);
+  border-radius: 5px;
+  padding: 0.25rem 0.6rem;
+  font-size: 0.75rem;
+  cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+
+.copyButton:hover {
+  background-color: var(--bg-control-hover);
+  border-color: var(--accent-border);
+  color: var(--text-strong);
+}
+
+.exampleCodeBlock {
+  margin: 0;
+  padding: 0.85rem;
+  background-color: var(--bg-code);
+  border: 1px solid var(--border-subtle);
+  border-radius: 6px;
+  color: var(--text-code);
+  font-family: "Fira Code", "Consolas", monospace;
+  font-size: 0.82rem;
+  line-height: 1.5;
+  overflow-x: auto;
+  text-align: left;
+  white-space: pre;
+}
+
 /* Ściągawka składni */
 .cheatsheetSection {
   display: flex;
@@ -731,13 +994,13 @@
   margin: 0;
   font-size: 1.5rem;
   font-weight: 700;
-  color: #f3f4f6;
+  color: var(--text-primary);
 }
 
 .cheatsheetSubheading {
   margin: 0;
   font-size: 0.92rem;
-  color: #94a3b8;
+  color: var(--text-muted);
 }
 
 .cheatsheetGrid {
@@ -752,8 +1015,8 @@
   flex-direction: column;
   gap: 0.65rem;
   padding: 1rem;
-  background-color: #242b3d;
-  border: 1px solid #3b4660;
+  background-color: var(--bg-card);
+  border: 1px solid var(--border-card);
   border-radius: 8px;
 }
 
@@ -761,22 +1024,23 @@
   margin: 0;
   font-size: 1rem;
   font-weight: 600;
-  color: #f3f4f6;
+  color: var(--text-primary);
 }
 
 .cheatsheetCardDesc {
   margin: 0;
   font-size: 0.88rem;
   line-height: 1.45;
-  color: #cbd5e1;
+  color: var(--text-secondary);
 }
 
 .cheatsheetCode {
   margin: 0;
   padding: 0.85rem;
-  background-color: #0b1120;
+  background-color: var(--bg-code);
+  border: 1px solid var(--border-subtle);
   border-radius: 6px;
-  color: #93c5fd;
+  color: var(--text-code);
   font-family: "Fira Code", "Consolas", monospace;
   font-size: 0.82rem;
   line-height: 1.5;
@@ -785,7 +1049,31 @@
   text-align: left;
 }
 
+/* Dostępność: widoczny focus przy nawigacji klawiaturą */
+.navbarTab:focus-visible,
+.themeToggleBtn:focus-visible,
+.apiStatusBtn:focus-visible,
+.editorNav button:focus-visible,
+.copyButton:focus-visible,
+.exampleCard:focus-visible,
+.errorLineBtn:focus-visible,
+.warningLineBtn:focus-visible {
+  outline: 2px solid var(--accent-border);
+  outline-offset: 2px;
+}
+
+/* Responsywność */
 @media (max-width: 768px) {
+  .panelsRow {
+    flex-direction: column;
+  }
+
+  .svgContainer,
+  .textContainer {
+    width: 100%;
+    height: 320px;
+  }
+
   .appNavbar {
     align-items: stretch;
   }

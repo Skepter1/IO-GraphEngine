@@ -106,10 +106,11 @@ def place_nodes(graph: Graph) -> None:
         y_cursor += row_height + V_GAP
 
 
-def compute(graph: Graph) -> None:
+def compute(graph: Graph) -> Graph:
     """Generuje bloki hierarchicznie i zachowuje bezpośrednie połączenia."""
     if not graph.nodes:
-        return
+        return graph
 
     assign_hierarchy(graph)
     place_nodes(graph)
+    return graph

@@ -7,7 +7,11 @@ import {
   renderDiagram,
 } from "./api/layoutClient";
 import { DIAGRAM_EXAMPLES } from "./data/examples";
-import Navbar, { type ApiStatus, type AppView } from "./components/Navbar";
+import Navbar, {
+  type ApiStatus,
+  type AppView,
+  type Theme,
+} from "./components/Navbar";
 import DiagramCanvas from "./components/DiagramCanvas";
 import ExamplesGrid from "./components/ExamplesGrid";
 import SyntaxCheatsheet from "./components/SyntaxCheatsheet";
@@ -23,6 +27,29 @@ const TIMEOUT_ABORT_REASON = "timeout";
 
 function normalizeLineEndings(text: string): string {
   return text.replace(/\r\n?/g, "\n");
+}
+
+const THEME_STORAGE_KEY = "io-graphengine-theme";
+
+function getInitialTheme(): Theme {
+  try {
+    const saved = window.localStorage.getItem(THEME_STORAGE_KEY);
+    if (saved === "light" || saved === "dark") {
+      return saved;
+    }
+  } catch {
+    // Brak dostępu do localStorage (np. restrykcyjny tryb prywatny)
+  }
+
+  if (
+    typeof window !== "undefined" &&
+    typeof window.matchMedia === "function" &&
+    window.matchMedia("(prefers-color-scheme: light)").matches
+  ) {
+    return "light";
+  }
+
+  return "dark";
 }
 
 export default function App() {
@@ -272,6 +299,21 @@ const checkHealth = useCallback(async () => {
         .map((warning) => warning.line)
         .filter((line): line is number => line !== undefined);
 
+  const [theme, setTheme] = useState<Theme>(getInitialTheme);
+
+  useEffect(() => {
+    document.documentElement.dataset.theme = theme;
+    try {
+      window.localStorage.setItem(THEME_STORAGE_KEY, theme);
+    } catch {
+      // Ignoruj błąd zapisu, motyw i tak działa w bieżącej sesji
+    }
+  }, [theme]);
+
+  function handleToggleTheme() {
+    setTheme((prev) => (prev === "dark" ? "light" : "dark"));
+  }
+
   return (
     <div className="mainContainer">
       <Navbar
@@ -279,6 +321,8 @@ const checkHealth = useCallback(async () => {
         onChangeView={setActiveView}
         apiStatus={apiStatus}
         onCheckApiHealth={handleManualHealthCheck}
+        theme={theme}
+        onToggleTheme={handleToggleTheme}
         examplesCount={DIAGRAM_EXAMPLES.length}
       />
 

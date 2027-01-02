@@ -24,9 +24,42 @@ IO-GraphFlow/
 └── time-tracking/        # Cotygodniowe zestawienia ewidencji czasu pracy zespołu
 ```
 
+## Uruchomienie przez Docker Compose
+
+```powershell
+docker compose up --build
+```
+
+- frontend: `http://localhost:8080`,
+- Swagger UI: `http://localhost:8080/api/docs`,
+- backend jest dostępny wyłącznie wewnątrz sieci Dockera (`backend:5000`).
+
+Zatrzymanie:
+
+```powershell
+docker compose down
+```
+
+## Uruchomienie lokalne bez Dockera
+
+Backend:
+
+```powershell
+.venv\Scripts\python.exe backend\app.py
+```
+
+Frontend:
+
+```powershell
+cd frontend
+npm run dev
+```
+
+Vite proxuje `/api` do `http://127.0.0.1:5000`.
+
 ## Dokumentacja API
 
-- Swagger UI: `http://localhost:5000/api/docs` (po uruchomieniu backendu),
+- Swagger UI: `http://localhost:8080/api/docs` (Docker Compose) lub `http://localhost:5000/api/docs` (lokalny backend),
 - specyfikacja OpenAPI: `docs/openapi.yaml`,
 - specyfikacja DSL i kontraktu REST: `docs/dsl_and_api_spec.md`,
 - katalog kodów błędów: `docs/error_codes.md`,

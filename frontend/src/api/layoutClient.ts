@@ -19,7 +19,7 @@ export interface RenderDiagramOptions {
   signal?: AbortSignal;
 }
 
-const API_BASE_URL = "http://127.0.0.1:5000";
+const API_BASE_URL = "";
 
 export class LayoutClientError extends Error {
   public readonly statusCode?: number;
